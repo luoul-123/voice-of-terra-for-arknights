@@ -15,8 +15,8 @@ function assetName(name){
 
 export function portraitUrl(name,revision="cn"){
   const asset=assetName(name);
-  if(!asset)return null;
-  const folder=portraits[asset];
+  if(!asset && !/^avg_[a-zA-Z0-9_]+(?:#[a-zA-Z0-9_]+)?(?:\$[a-zA-Z0-9_]+)?$/.test(name))return null;
+  const folder=asset?portraits[asset]:name.split(/[#\$]/)[0];
   const path=folder==="characters"?"":encodeURIComponent(folder)+"/";
-  return ASSET_ROOT+revision+"/assets/dyn/avg/characters/"+path+encodeURIComponent(asset)+".png";
+  return ASSET_ROOT+revision+"/assets/dyn/avg/characters/"+path+encodeURIComponent(asset||name)+".png";
 }
