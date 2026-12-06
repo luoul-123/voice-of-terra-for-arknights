@@ -10,6 +10,7 @@ import ThemeSelector,{type Theme} from "../app/theme-selector";
 import {StaticDialogueAudio,KALTSIT,staticAudioPath,isVoicedChapter} from "./audio";
 import {CATALOG,loadStory} from "./story-api";
 import {nextIndex,nextChapter,resolveScene,MEDIA_ROOT} from "../lib/story.mjs";
+import {portraitFrame} from "../lib/portrait.mjs";
 type Scene={background:string|null;cg:string|null;actors:{key:string;url:string}[];focus:number};
 type Step={id:string;type:string;text?:string;speaker?:string;route:string[]|null;choices?:{label:string;value:string}[];scene:Scene};
 type Chapter={id:string;title:string;code:string;tag:string};
@@ -53,8 +54,16 @@ function Actor({actor,focus,total}:any){
  if(!source)return null;
  const slot=total===1?"m":actor.slot||"m";
  const [x,y]=actor.offset||[0,0];
- const [pivotX,pivotY]=actor.zoomPivot||[.5,0];
+ const frame=portraitFrame(actor.key,slot,[x,y]);
+ const [pivotX,pivotY]=actor.zoomPivot||[.5,.5];
  const scale=Number.isFinite(actor.scale) && actor.scale>0 ? actor.scale : 1;
+ if(frame){
+  const unit=(value:number)=>`calc(var(--portrait-unit) * ${value})`;
+  return <img alt="" className={`actor ${focus?"focused":"dimmed"}`}
+   style={{width:unit(frame.width),height:unit(frame.height),bottom:"auto",objectFit:"fill",
+    left:`calc(50% + ${unit(frame.x)})`,top:`calc(50% + ${unit(frame.y)})`,opacity:actor.opacity,
+    transformOrigin:"top left",transform:`scale(${scale}) translate(${-100*pivotX}%, ${-100*(1-pivotY)}%)`}} src={source}/>;
+ }
  return <img alt="" className={`actor ${focus?"focused":"dimmed"} actor-slot-${slot}`}
   style={{opacity:actor.opacity,transform:`translate(calc(-50% + ${x/19.2}cqw), ${-y/10.8}cqh) scale(${scale})`,
    transformOrigin:`${pivotX*100}% ${(1-pivotY)*100}%`}} src={source}/>;

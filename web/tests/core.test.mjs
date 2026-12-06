@@ -2,8 +2,21 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import {parseStory,nextIndex,resolveScene,attrs,imageUrl,catalogFrom,timelineFrom,nextChapter,previousStep} from "../lib/story.mjs";
-import {portraitUrl} from "../lib/portrait.mjs";
+import {portraitFrame,portraitUrl} from "../lib/portrait.mjs";
 import {DialogueAudio,resolveVoice} from "../lib/audio.mjs";
+test("stage geometry follows the artwork family across slots and expressions",()=>{
+ const iris=portraitFrame("avg_338_iris_1#3$1","r");
+ const bena=portraitFrame("avg_369_bena_1#9$1","l");
+ assert.deepEqual(iris,{width:970,height:970,x:160,y:160});
+ assert.deepEqual(bena,{width:730,height:730,x:-200,y:210});
+ assert.deepEqual(portraitFrame("avg_338_iris_1#4$1","r"),iris);
+ const moved=portraitFrame("avg_338_iris_1#3$1","r",[10,20]);
+ assert.equal(moved.x,iris.x+10);
+ assert.equal(moved.y,iris.y-20);
+ assert.deepEqual(portraitFrame("char_002_amiya_10","m"),portraitFrame("char_002_amiya_1","m"));
+ assert.equal(portraitFrame("char_002_amiya_10","m").width,1090);
+ assert.equal(portraitFrame("unknown_future_actor","m"),null);
+});
 test("original script names, nickname and CG directory",()=>{
  const {steps}=parseStory('[Image(image="bg_0_am")]\n[name="阿米娅"] Dr.{@nickname}，你好。');
  assert.equal(steps[0].speaker,"阿米娅");assert.equal(steps[0].text,"Dr.博士，你好。");assert.match(steps[0].scene.cg,/images\/bg_0_am.png$/);
