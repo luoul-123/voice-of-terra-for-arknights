@@ -80,7 +80,7 @@ export default function Theater(){
  const [started,setStarted]=useState(false),[ended,setEnded]=useState(false),[full,setFull]=useState(false),[saved,setSaved]=useState<any>(null),[saves,setSaves]=useState<any[]>([]),[saveName,setSaveName]=useState(""),[mode,setMode]=useState<"dialogue"|"scroll">("dialogue"),[toast,setToast]=useState("");
  const [focusGroupId,setFocusGroupId]=useState(()=>new URLSearchParams(window.location.search).get("group"));
  const chapterEpoch=useRef(0);
- const player=useRef<any>(null),advanceRef=useRef<()=>void>(()=>{}),stage=useRef<HTMLDivElement>(null),scrollReader=useRef<HTMLElement>(null);
+ const player=useRef<any>(null),advanceRef=useRef<()=>void>(()=>{}),scrollReader=useRef<HTMLElement>(null);
  const [sectionCountdown,setSectionCountdown]=useState(3),[choiceCountdown,setChoiceCountdown]=useState(3);
  const backlogRef=useRef<HTMLDivElement>(null),wheelTime=useRef(0);
  const transcript=useMemo(()=>{let route:string|null=null;const rows:{index:number;step:Step}[]=[];for(let i=0;i<=index&&i<steps.length;i++){const item=steps[i];if(i!==index&&item.route&&(route===null||!item.route.includes(route)))continue;if(item.type==="line")rows.push({index:i,step:item});if(item.type==="choice")route=decisions[item.id]??route;}return rows;},[steps,index,decisions]);
@@ -163,7 +163,22 @@ export default function Theater(){
  const currentGroup=catalog.find(g=>g.chapters.some(c=>c.id===chapter.id));
  const nextInStory=currentGroup?.chapters[currentGroup.chapters.findIndex(c=>c.id===chapter.id)+1];
  const continueSection=async()=>{if(!nextSection)return;setDrawer(null);await loadChapter(nextSection);setStarted(true);};
- const fullScreen=async()=>{if(document.fullscreenElement)await document.exitFullscreen();else await stage.current?.requestFullscreen();setFull(!!document.fullscreenElement);(document.activeElement as HTMLElement)?.blur?.();};
+ useEffect(()=>{
+  const sync=()=>setFull(Boolean(document.fullscreenElement));
+  document.addEventListener("fullscreenchange",sync);
+  return ()=>document.removeEventListener("fullscreenchange",sync);
+ },[]);
+ const fullScreen=async()=>{
+  (document.activeElement as HTMLElement)?.blur?.();
+  try{
+   if(document.fullscreenElement){await document.exitFullscreen();return;}
+   await document.documentElement.requestFullscreen();
+  }catch{setToast("当前浏览器无法进入全屏");return;}
+  if(window.matchMedia("(any-pointer: coarse)").matches){
+   const orientation=screen.orientation as (ScreenOrientation & {lock?:(mode:"landscape")=>Promise<void>})|undefined;
+   await orientation?.lock?.("landscape").catch(()=>{ /* The landscape layout also works without a system lock. */ });
+  }
+ };
  const overwriteSave=(slotIndex:number)=>{
   if(loading||!step||!saves[slotIndex])return;
   const snapshot={...saves[slotIndex],chapter,index,choice,decisions,time:Date.now()};
@@ -171,7 +186,7 @@ export default function Theater(){
   try{localStorage.setItem("terra-save-slots",JSON.stringify(updated));localStorage.setItem("terra-manual-save",JSON.stringify(snapshot));setSaves(updated);setSaved(snapshot);setToast("已覆盖存档："+(snapshot.name||snapshot.chapter.title));}
   catch{setToast("存档未能写入，请检查浏览器存储空间后重试");}
  };
- return <main className="theater" data-theme={theme} ref={stage}>
+ return <main className="theater" data-theme={theme}>
   <StoryMusic music={scene?.music||lastMusic.current} volume={musicVolume*(scene?.musicVolume??1)} active={(started||loading)&&!(listening&&voiceStatus==="paused")}/>
   <div className="scene" onClick={advance} aria-hidden="true">
    <img key={scene?.background||"blank"} className="background" style={{opacity:started&&!scene?.background?0:undefined}} src={scene?.background||BG} alt="" onError={e=>{e.currentTarget.style.opacity="0";}}/>
