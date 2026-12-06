@@ -68,7 +68,7 @@ function Actor({actor,focus,total}:any){
   style={{opacity:actor.opacity,transform:`translate(calc(-50% + ${x/19.2}cqw), ${-y/10.8}cqh) scale(${scale})`,
    transformOrigin:`${pivotX*100}% ${(1-pivotY)*100}%`}} src={source}/>;
 }
-export default function Theater(){
+export default function Theater({mobile=false}:{mobile?:boolean}={}){
  const [chapter,setChapter]=useState<Chapter>(FIRST),[steps,setSteps]=useState<Step[]>([]),[index,setIndex]=useState(0),[choice,setChoice]=useState<string|null>(null),[decisions,setDecisions]=useState<Record<string,string>>({});
  const [catalog,setCatalog]=useState<Group[]>(CATALOG),[loading,setLoading]=useState(true),[error,setError]=useState(""),[drawer,setDrawer]=useState<string|null>(null);
  const [history,setHistory]=useState<{index:number;step:Step;choice:string|null}[]>([]),[typing,setTyping]=useState(true),[shown,setShown]=useState(0);
@@ -77,10 +77,11 @@ export default function Theater(){
   catch{return "dark";}
  });
  useLayoutEffect(()=>{
+  if(!mobile)return;
   document.documentElement.dataset.readerTheme=theme;
   document.querySelector('meta[name="color-scheme"]')?.setAttribute("content",theme);
   document.querySelector('meta[name="theme-color"]')?.setAttribute("content",theme==="light"?"#f5f7f3":"#0c1418");
- },[theme]);
+ },[mobile,theme]);
  const readerVoice=KALTSIT;
  const [listening,setListening]=useState(false);const listeningRef=useRef(false),moveRef=useRef<()=>void>(()=>{}),backRef=useRef<()=>void>(()=>{});
  const [auto,setAuto]=useState(false),[muted,setMuted]=useState(false),[musicVolume,setMusicVolume]=useState(.35),[volume,setVolume]=useState(.85),[rate,setRate]=useState(1);
@@ -181,9 +182,10 @@ export default function Theater(){
   (document.activeElement as HTMLElement)?.blur?.();
   try{
    if(document.fullscreenElement){await document.exitFullscreen();return;}
-   await document.documentElement.requestFullscreen();
+   const target=mobile?document.documentElement:document.querySelector<HTMLElement>("main.theater");
+   await target?.requestFullscreen();
   }catch{setToast("当前浏览器无法进入全屏");return;}
-  if(window.matchMedia("(any-pointer: coarse)").matches){
+  if(mobile){
    const orientation=screen.orientation as (ScreenOrientation & {lock?:(mode:"landscape")=>Promise<void>})|undefined;
    await orientation?.lock?.("landscape").catch(()=>{ /* The landscape layout also works without a system lock. */ });
   }
@@ -235,7 +237,7 @@ export default function Theater(){
   {drawer&&<div className={"drawer-backdrop "+(drawer==="settings"?"settings-backdrop":drawer==="history"?"history-backdrop":"")} onClick={()=>setDrawer(null)}><aside className={"drawer"+(drawer==="chapters"?" archive-drawer":drawer==="history"?" history-drawer":drawer==="saves"?" saves-drawer":" settings-drawer")} onClick={e=>e.stopPropagation()}>
    <div className="drawer-head"><div><span className="eyebrow">{drawer==="chapters"?"STORY ARCHIVE":drawer==="history"?"BACKLOG":drawer==="saves"?"SAVE SLOTS":"PREFERENCES"}</span><h2>{{chapters:"剧情档案",history:"对话回顾",settings:"阅读设置",saves:"存档管理"}[drawer]}</h2></div><IconButton label="关闭面板" onClick={()=>setDrawer(null)}><X size={21}/></IconButton></div>
    {listening&&started&&<div className="drawer-player"><Headphones size={17}/><div><b>{ended?"本段播放完毕":step?.type==="choice"?"等待剧情选择":voiceStatus==="paused"?"收听已暂停":"正在收听"} · {chapter.code}</b><span>{step?.speaker||"旁白"} · {text.slice(0,32)}</span></div><button aria-label={voiceStatus==="paused"?"继续随身听":"暂停随身听"} onClick={()=>voiceStatus==="paused"?player.current?.resume():player.current?.pause()}>{voiceStatus==="paused"?<Play size={16}/>:<Pause size={16}/>}</button>{ended&&nextSection&&<button aria-label="确认进入下一段" onClick={continueSection}><ChevronRight size={17}/></button>}<button aria-label="随身听下一句" onClick={()=>move()}><SkipForward size={17}/></button></div>}
-   {drawer==="chapters"&&<StoryArchive groups={catalog} currentId={chapter.id} focusGroupId={focusGroupId} onSelect={(c:Chapter)=>{const url=new URL(window.location.href);url.searchParams.delete("group");window.history.replaceState(null,"",url);setFocusGroupId(null);setDrawer(null);loadChapter(c);}} onRetry={()=>setCatalog(CATALOG)}/>}
+   {drawer==="chapters"&&<StoryArchive mobile={mobile} groups={catalog} currentId={chapter.id} focusGroupId={focusGroupId} onSelect={(c:Chapter)=>{const url=new URL(window.location.href);url.searchParams.delete("group");window.history.replaceState(null,"",url);setFocusGroupId(null);setDrawer(null);loadChapter(c);}} onRetry={()=>setCatalog(CATALOG)}/>}
    {drawer==="history"&&<div className="backlog" ref={backlogRef}>{!transcript.length?<p className="muted">读过的台词会出现在这里。</p>:transcript.map(({index:i,step:s})=><div className={"backlog-entry "+(i===index?"current":"")} key={s.id} aria-current={i===index?"true":undefined}><span>{i===index?"▶":String(i+1).padStart(3,"0")}</span><div><b>{s.speaker||"旁白"}</b><p>{s.text}</p></div></div>)}</div>}
    {drawer==="saves"&&<div className="save-manager"><p>存档保存在当前浏览器中。</p><div className="save-form"><input aria-label="存档名称" placeholder="给这个存档命名" value={saveName} maxLength={32} onChange={e=>setSaveName(e.target.value)}/><button className="primary" onClick={()=>{const snapshot={chapter,index,choice,decisions,time:Date.now(),name:saveName.trim()||`${chapter.code} · ${chapter.title}`};const updated=[snapshot,...saves];localStorage.setItem("terra-save-slots",JSON.stringify(updated));localStorage.setItem("terra-manual-save",JSON.stringify(snapshot));setSaves(updated);setSaved(snapshot);setSaveName("");setToast("已保存新存档");}}>新建存档</button></div>{saves.map((s,i)=><div className="save-slot" key={s.time+i}><div><b>{s.name||s.chapter?.title||"旧存档"}</b><small>{s.chapter?.code} · {new Date(s.time).toLocaleString("zh-CN")}</small></div><button onClick={()=>{setDrawer(null);void loadChapter(s.chapter,s).then(()=>setStarted(true));}}>读取</button><button disabled={loading||!step} title="用当前阅读进度覆盖此存档，保留名称" aria-label={"覆盖存档："+(s.name||s.chapter?.title||"旧存档")} onClick={()=>overwriteSave(i)}>覆盖</button><input aria-label="修改存档名称" defaultValue={s.name||""} maxLength={32} onBlur={e=>{const name=e.target.value.trim();if(!name||name===s.name)return;const updated=saves.map((item,n)=>n===i?{...item,name}:item);setSaves(updated);localStorage.setItem("terra-save-slots",JSON.stringify(updated));}}/><button onClick={()=>{const updated=saves.filter((_,n)=>n!==i);setSaves(updated);localStorage.setItem("terra-save-slots",JSON.stringify(updated));}}>删除</button></div>)}</div>}
    {drawer==="settings"&&<div className="settings">
