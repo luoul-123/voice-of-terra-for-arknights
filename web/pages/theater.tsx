@@ -19,39 +19,45 @@ type DocumentPictureInPictureApi={requestWindow:(options:{width:number;height:nu
 const FIRST:Chapter={id:"activities/act55side/level_act55side_st01",title:"复生的奇迹",code:"TL-ST-1",tag:"幕间"};
 const BG=MEDIA_ROOT+"backgrounds/bg_cher_1.png";
 function IconButton({label,onClick,active=false,children}:any){return <button className={"icon-button "+(active?"active":"")} title={label} aria-label={label} onClick={onClick}>{children}</button>;}
-const portraitBounds=new Map<string,{left:number;right:number;top:number;bottom:number}>();
+// Some expression PNGs contain only the face. Compare with the canvas for
+// the same pose before choosing an image to place on the stage.
+const portraitDimensions = new Map<string, Promise<number[]>>();
+function dimensions(url: string) {
+ let size = portraitDimensions.get(url);
+ if (!size) {
+  size = new Promise<number[]>(resolve => {
+   const image = new Image();
+   image.onload = () => resolve([image.naturalWidth, image.naturalHeight]);
+   image.onerror = () => { portraitDimensions.delete(url); resolve([0, 0]); };
+   image.src = url;
+  });
+  portraitDimensions.set(url, size);
+ }
+ return size;
+}
 function Actor({actor,focus,total}:any){
- const [failed,setFailed]=useState(false),[placement,setPlacement]=useState({scale:1,offset:0,horizontal:0});
- const slot=total===1?"m":actor.slot||"m";
- const imgRef=useRef<HTMLImageElement>(null);
- useEffect(()=>setFailed(false),[actor.key]);
- const fit=useCallback((img:HTMLImageElement,bounds:{left:number;right:number;top:number;bottom:number})=>{
-  const width=img.clientWidth,height=img.clientHeight,nw=img.naturalWidth,nh=img.naturalHeight;
-  if(!width||!height||!nw||!nh)return;
-  const fittedHeight=Math.min(height,width*nh/nw),fittedWidth=fittedHeight*nw/nh;
-  const visibleHeight=fittedHeight*(bounds.bottom-bounds.top),visibleWidth=fittedWidth*(bounds.right-bounds.left);
-  const scale=Math.max(.65,Math.min(2.5,.82*height/Math.max(visibleHeight,1),1.15*width/Math.max(visibleWidth,1)));
-  setPlacement({scale,offset:scale*fittedHeight*(1-bounds.bottom),horizontal:scale*fittedWidth*(.5-(bounds.left+bounds.right)/2)});
- },[]);
- const onLoad=useCallback((event:React.SyntheticEvent<HTMLImageElement>)=>{
-  const img=event.currentTarget;
-  let bounds=portraitBounds.get(actor.url);
-  if(!bounds){
-   try{
-    const canvas=document.createElement("canvas"),size=256;
-    canvas.width=size;canvas.height=size;
-    const context=canvas.getContext("2d",{willReadFrequently:true});
-    if(context){context.drawImage(img,0,0,size,size);const pixels=context.getImageData(0,0,size,size).data;let left=size,right=0,top=size,bottom=0;
-     for(let y=0;y<size;y++)for(let x=0;x<size;x++)if(pixels[(y*size+x)*4+3]>24){left=Math.min(left,x);right=Math.max(right,x+1);top=Math.min(top,y);bottom=Math.max(bottom,y+1);}
-     if(right>left&&bottom>top)bounds={left:left/size,right:right/size,top:top/size,bottom:bottom/size};}
-   }catch{/* Remote images without canvas access retain their original geometry. */}
-   bounds||={left:0,right:1,top:0,bottom:1};portraitBounds.set(actor.url,bounds);
+ const [source,setSource]=useState<string|null>(null);
+ useEffect(()=>{
+  let active=true;
+  const url=actor.url as string;
+  if(!url)return;
+  const pose=url.replace(/%23[a-z0-9_]+(?=%24|\.png$)/i,"");
+  async function choose(){
+   const [[width,height],[poseWidth,poseHeight]]=await Promise.all([dimensions(url),dimensions(pose)]);
+   const partial=poseHeight>0 && width<=poseWidth*.65 && height<=poseHeight*.65;
+   if(active)setSource((partial || !width) && poseWidth ? pose : width ? url : null);
   }
-  fit(img,bounds);
- },[actor.url,fit]);
- useEffect(()=>{const onResize=()=>{const img=imgRef.current,bounds=portraitBounds.get(actor.url);if(img&&bounds)fit(img,bounds);};onResize();window.addEventListener("resize",onResize);return()=>window.removeEventListener("resize",onResize);},[actor.url,fit,total]);
- if(failed)return null;
- return <img ref={imgRef} alt="" crossOrigin="anonymous" className={"actor "+(focus?"focused":"dimmed")+" "+(total===1?"solo":"")+" actor-slot-"+slot} style={{opacity:actor.opacity,transform:`${slot==="m"?`translateX(calc(-50% + ${placement.horizontal}px)) `:""}translateY(${placement.offset}px) scale(${placement.scale})`,transformOrigin:"center bottom"}} src={actor.url} onLoad={onLoad} onError={()=>setFailed(true)}/>;
+  choose();
+  return ()=>{active=false;};
+ },[actor.url]);
+ if(!source)return null;
+ const slot=total===1?"m":actor.slot||"m";
+ const [x,y]=actor.offset||[0,0];
+ const [pivotX,pivotY]=actor.zoomPivot||[.5,0];
+ const scale=Number.isFinite(actor.scale) && actor.scale>0 ? actor.scale : 1;
+ return <img alt="" className={`actor ${focus?"focused":"dimmed"} actor-slot-${slot}`}
+  style={{opacity:actor.opacity,transform:`translate(calc(-50% + ${x/19.2}cqw), ${-y/10.8}cqh) scale(${scale})`,
+   transformOrigin:`${pivotX*100}% ${(1-pivotY)*100}%`}} src={source}/>;
 }
 export default function Theater(){
  const [chapter,setChapter]=useState<Chapter>(FIRST),[steps,setSteps]=useState<Step[]>([]),[index,setIndex]=useState(0),[choice,setChoice]=useState<string|null>(null),[decisions,setDecisions]=useState<Record<string,string>>({});

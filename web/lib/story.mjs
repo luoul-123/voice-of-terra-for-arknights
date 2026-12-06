@@ -89,7 +89,15 @@ export function resolveScene(steps,index,decisions={}){
      const previous=slots.get(slot);
      if(Object.hasOwn(a,'name')){if(a.name)slots.set(slot,{...previous,key:a.name,url:imageUrl('character',a.name),slot});else slots.delete(slot);}
      const actor=slots.get(slot);
-     if(actor){if(a.ato!==undefined)actor.opacity=Number(a.ato);if(a.scale!==undefined)actor.scale=Number(a.scale);if(a.posto)actor.offset=a.posto.split(',').map(Number);}
+     if(actor){
+      if(a.ato!==undefined)actor.opacity=Number(a.ato);
+      if(a.scale!==undefined)actor.scale=Number(a.scale);
+      for(const [attribute,property] of [['posto','offset'],['poszoom','zoomPivot']]){
+       if(!a[attribute])continue;
+       const point=a[attribute].split(',').map(Number);
+       if(point.length===2 && point.every(Number.isFinite))actor[property]=point;
+      }
+     }
     }
     const actors=['l','m','r'].map(slot=>slots.get(slot)).filter(Boolean);
     const focus=normalizeSlot(a.focus);
