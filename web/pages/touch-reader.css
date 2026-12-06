@@ -1,0 +1,132 @@
+:root[data-reader-theme="light"],
+:root[data-reader-theme="light"] .theater {
+  color-scheme: light;
+  color-scheme: only light;
+}
+:root[data-reader-theme="light"] body { background: #f5f7f3; }
+
+.archive-browser .archive-tools, .archive-browser .archive-filters { display: contents; }
+.archive-browser .archive-views { order: -1; }
+.archive-browser .touch-filter-button { display: none; }
+.archive-browser .archive-content { position: relative; }
+
+@media (any-pointer: coarse) {
+  .theater {
+    --sheet: #152022;
+    --tile: #1e2b2c;
+    --selected-tile: #344a41;
+    --sheet-border: #40504e;
+  }
+  .theater[data-theme="light"] {
+    --sheet: #f5f7f3;
+    --tile: #fff;
+    --selected-tile: #def0df;
+    --sheet-border: #ccd7cf;
+    --paper: #1d3029;
+    --muted: #50685d;
+  }
+  .theater .drawer-backdrop { padding: 0; }
+  .theater .drawer:is(.archive-drawer,.settings-drawer,.saves-drawer) {
+    width: 100%; height: 100%; max-height: 100%; margin: 0;
+    padding: 0 16px 8px; border: 0; border-radius: 0;
+    background: var(--sheet); color: var(--paper); box-shadow: none;
+  }
+  .theater .drawer .drawer-head {
+    position: sticky; top: 0; z-index: 3;
+    min-height: 44px; margin: 0 0 6px; border-bottom: 1px solid var(--sheet-border);
+    background: var(--sheet);
+  }
+  .drawer-head .eyebrow { display: none; }
+  .theater .drawer-head h2 { margin: 0; font-size: 20px; }
+  .theater .drawer-head .icon-button { width: 44px; height: 44px; }
+  .theater[data-theme="light"] .drawer.history-drawer {
+    background: #f5f7f3db; color: var(--paper);
+  }
+  .theater[data-theme="light"] .history-drawer .backlog-entry :is(p,b) {
+    color: var(--paper); text-shadow: none;
+  }
+
+  .story-archive.archive-browser {
+    display: flex; flex-direction: column; gap: 6px; overflow: hidden;
+  }
+  .archive-browser .archive-categories {
+    display: flex; flex-flow: row nowrap; flex: none; align-items: center;
+    gap: 5px; margin: 0; padding: 0; border: 0;
+    overflow-x: auto; overflow-y: hidden; scrollbar-width: thin;
+  }
+  .archive-browser .archive-categories button {
+    flex: 1 0 auto; justify-content: center; min-height: 38px; padding: 4px 10px;
+    border: 1px solid transparent; border-radius: 9px; color: var(--muted); font-size: 13px;
+  }
+  .theater .archive-browser .archive-categories button.selected {
+    background: var(--selected-tile); color: var(--paper); border-color: var(--sheet-border);
+  }
+  .archive-browser[data-detail="true"] .archive-categories { display: none; }
+  .archive-browser .archive-main { position: relative; flex: 1; gap: 6px; }
+  .archive-browser .archive-tools { display: flex; gap: 8px; align-items: stretch; }
+  .archive-browser .archive-tools .search {
+    flex: 1; min-width: 0; padding: 0 10px; border-radius: 9px;
+    background: var(--tile); border: 1px solid var(--sheet-border);
+  }
+  .theater .drawer .archive-tools .search input {
+    min-width: 0; height: 40px; padding: 3px 0; background: transparent;
+    border: 0; font-size: 16px; color: var(--paper);
+  }
+  .archive-browser .touch-filter-button {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    min-height: 40px; padding: 4px 14px; border-radius: 9px;
+    border: 1px solid var(--sheet-border); background: var(--tile); color: var(--paper);
+  }
+  .archive-browser .touch-filter-button[aria-expanded="true"] { background: var(--selected-tile); }
+  .archive-browser .archive-filters { display: none; }
+  .archive-browser .archive-filters[data-open="true"] {
+    display: grid; gap: 9px; position: absolute; z-index: 2;
+    top: 44px; right: 0; width: min(100%, 350px); max-height: calc(100% - 44px);
+    overflow-y: auto; padding: 10px; border-radius: 10px; border: 1px solid var(--sheet-border);
+    background: var(--tile); box-shadow: 0 6px 24px #0003;
+  }
+  .archive-filters :is(select,.archive-views button) { min-height: 38px; }
+  .archive-browser .filter-done { justify-self: end; color: var(--mint); }
+  .archive-browser .archive-content {
+    padding: 0 2px; border: 0; scrollbar-gutter: auto; overscroll-behavior: contain;
+  }
+  .archive-browser .archive-grid {
+    grid-template-columns: repeat(auto-fill,minmax(min(100%,220px),1fr));
+    gap: 6px; padding: 2px 0 8px;
+  }
+  .archive-browser .archive-card {
+    display: grid; grid-template-columns: 72px minmax(0,1fr); align-items: center;
+    gap: 8px; padding: 6px; min-height: 68px;
+    border: 1px solid var(--sheet-border); border-radius: 10px; background: var(--tile);
+  }
+  .archive-browser .archive-cover { height: 58px; width: 72px; aspect-ratio: auto; border-radius: 5px; }
+  .archive-browser .archive-card .archive-card-meta { padding: 0; gap: 3px; }
+  .archive-browser .archive-card-meta b { font-size: 14px; }
+  .archive-browser .archive-card .archive-voiced-badge { margin: 0; }
+  .archive-browser :is(.archive-group-row,.chapter-row,.archive-detail-heading button) { min-height: 44px; }
+  .archive-browser .source-note { flex: none; margin: 0; font-size: 9px; }
+
+  .settings-drawer .settings {
+    display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,250px),1fr));
+    gap: 10px; max-width: 980px; margin: 0 auto;
+  }
+  .settings-drawer .settings > :is(.setting-row,.slider-setting,.visit-counter,.developer-log-link) {
+    padding: 12px; margin: 0; border: 1px solid var(--sheet-border);
+    border-radius: 10px; background: var(--tile); color: var(--paper);
+  }
+  .settings-drawer .theme-options button { min-height: 40px; }
+  .settings-drawer .switch { position: relative; }
+  .settings-drawer .switch::before { content: ""; position: absolute; inset: -12px -4px; }
+  .settings-drawer .slider-setting input { height: 30px; margin: 0; }
+  .settings-drawer .slider-setting > span { margin: 0; }
+  .settings-drawer .setting-row p { margin-bottom: 0; }
+
+  .top-actions button[aria-label="剧情档案"] { display: none; }
+  .theater .controlbar { height: 56px; }
+  .controlbar :is(.control-left,.control-center,.control-right) button { min-height: 44px; min-width: 44px; }
+  .theater .controlbar .control-sep { display: none; }
+  .theater .controlbar :is(.control-left,.control-center,.control-right) { gap: 3px; }
+  .controlbar .auto-button { background: var(--selected-tile); border-radius: 10px; }
+  .controlbar .auto-button span:not(.play-label) { display: none; }
+  .theater .dialogue-shell { bottom: 68px; }
+}

@@ -5,6 +5,7 @@ import {setupStaticMedia} from "./static-media";
 import {loadVisitorCount} from "./visit-counter";
 import "../app/globals.css";
 import "./pages.css";
+import "./touch-reader.css";
 
 setupStaticMedia();
 function recordVisit(){void loadVisitorCount().catch(()=>window.setTimeout(recordVisit,60_000));}

@@ -1,5 +1,5 @@
 "use client";
-import {useCallback,useEffect,useMemo,useRef,useState} from "react";
+import {useCallback,useEffect,useLayoutEffect,useMemo,useRef,useState} from "react";
 import {createPortal} from "react-dom";
 import {BookOpen,Settings2,Volume2,VolumeX,Play,Pause,History,ChevronLeft,ChevronRight,X,Maximize,Minimize,Headphones,Check,RefreshCw,LoaderCircle,SkipBack,SkipForward,Triangle,Save,PictureInPicture2,ArrowLeftRight} from "lucide-react";
 import StoryArchive from "./story-archive";
@@ -71,7 +71,16 @@ function Actor({actor,focus,total}:any){
 export default function Theater(){
  const [chapter,setChapter]=useState<Chapter>(FIRST),[steps,setSteps]=useState<Step[]>([]),[index,setIndex]=useState(0),[choice,setChoice]=useState<string|null>(null),[decisions,setDecisions]=useState<Record<string,string>>({});
  const [catalog,setCatalog]=useState<Group[]>(CATALOG),[loading,setLoading]=useState(true),[error,setError]=useState(""),[drawer,setDrawer]=useState<string|null>(null);
- const [history,setHistory]=useState<{index:number;step:Step;choice:string|null}[]>([]),[typing,setTyping]=useState(true),[shown,setShown]=useState(0),[theme,setTheme]=useState<Theme>("dark");
+ const [history,setHistory]=useState<{index:number;step:Step;choice:string|null}[]>([]),[typing,setTyping]=useState(true),[shown,setShown]=useState(0);
+ const [theme,setTheme]=useState<Theme>(()=>{
+  try{return JSON.parse(localStorage.getItem("zhousheng-settings")||"null")?.theme==="light"?"light":"dark";}
+  catch{return "dark";}
+ });
+ useLayoutEffect(()=>{
+  document.documentElement.dataset.readerTheme=theme;
+  document.querySelector('meta[name="color-scheme"]')?.setAttribute("content",theme);
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content",theme==="light"?"#f5f7f3":"#0c1418");
+ },[theme]);
  const readerVoice=KALTSIT;
  const [listening,setListening]=useState(false);const listeningRef=useRef(false),moveRef=useRef<()=>void>(()=>{}),backRef=useRef<()=>void>(()=>{});
  const [auto,setAuto]=useState(false),[muted,setMuted]=useState(false),[musicVolume,setMusicVolume]=useState(.35),[volume,setVolume]=useState(.85),[rate,setRate]=useState(1);
@@ -88,7 +97,7 @@ export default function Theater(){
  const step=steps[index],text=step?.text||"",characters=Array.from(text),complete=mode==="scroll"||!typing||shown>=characters.length;
  useEffect(()=>{player.current=new StaticDialogueAudio({onState:(state:string,msg?:string)=>{setVoiceStatus(state);setVoiceError(msg||"");if("mediaSession" in navigator)navigator.mediaSession.playbackState=state==="playing"?"playing":state==="paused"?"paused":"none";}});return()=>{player.current?.dispose();window.speechSynthesis?.cancel();};},[]);
  useEffect(()=>{
-  try{const manual=JSON.parse(localStorage.getItem("terra-manual-save")||"null");const slots=JSON.parse(localStorage.getItem("terra-save-slots")||"null");setSaves(Array.isArray(slots)?slots:manual?[{...manual,name:manual.name||"旧版存档"}]:[]);const s=manual||JSON.parse(localStorage.getItem("zhousheng-progress")||"null");if(s)setSaved(s);const settings=JSON.parse(localStorage.getItem("zhousheng-settings")||"null");if(settings){setTyping(settings.typing??true);setVolume(settings.volume??.85);setMusicVolume(settings.musicVolume??.35);setTheme(settings.theme==="light"?"light":"dark");setMode(settings.mode==="scroll"?"scroll":"dialogue");}}catch{}
+  try{const manual=JSON.parse(localStorage.getItem("terra-manual-save")||"null");const slots=JSON.parse(localStorage.getItem("terra-save-slots")||"null");setSaves(Array.isArray(slots)?slots:manual?[{...manual,name:manual.name||"旧版存档"}]:[]);const s=manual||JSON.parse(localStorage.getItem("zhousheng-progress")||"null");if(s)setSaved(s);const settings=JSON.parse(localStorage.getItem("zhousheng-settings")||"null");if(settings){setTyping(settings.typing??true);setVolume(settings.volume??.85);setMusicVolume(settings.musicVolume??.35);setMode(settings.mode==="scroll"?"scroll":"dialogue");}}catch{}
  },[]);
  useEffect(()=>{localStorage.setItem("zhousheng-settings",JSON.stringify({typing,volume,musicVolume,theme,mode}));},[typing,volume,musicVolume,theme,mode]);
  const loadChapter=useCallback(async(c:Chapter,resume?:any)=>{
