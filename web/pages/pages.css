@@ -116,3 +116,40 @@ input.progress-track::-moz-range-thumb{width:36px;height:40px;border:0;border-ra
 .cg-navigation nav [aria-current="true"] { outline: 2px solid var(--mint); outline-offset: 1px; }
 .cg-viewer button:focus-visible { outline: 2px solid var(--mint); outline-offset: -2px; }
 .archive-card-meta .cg-count { justify-self: end; color: var(--mint); }
+
+.cutscene {
+ position: absolute;
+ z-index: 8;
+ inset: clamp(52px, 12cqh, 96px) 0 72px;
+ display: grid;
+ grid-template-rows: minmax(0, 1fr) auto;
+ justify-items: center;
+ background: #080d0f;
+ color: #edf4ed;
+}
+.cutscene-screen {
+ display: grid;
+ place-items: center;
+ width: 100%;
+ min-height: 0;
+}
+.cutscene video {
+ display: block;
+ width: min(100%, 1400px);
+ height: 100%;
+ min-height: 0;
+ object-fit: contain;
+}
+.cutscene .cutscene-skip, .cutscene-error button {
+ display: inline-flex;
+ align-items: center;
+ gap: 6px;
+ min-height: 38px;
+ padding: 0 14px;
+ color: #edf4ed;
+ font-size: 13px;
+}
+.cutscene .cutscene-skip { justify-self: end; margin-inline-end: 3%; }
+.cutscene-error { display: grid; justify-items: center; gap: 4px; font-size: 14px; }
+.cutscene-error button { text-decoration: underline; }
+.cutscene button:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }

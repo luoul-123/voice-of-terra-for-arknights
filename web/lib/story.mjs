@@ -1,6 +1,11 @@
 // Original parser. Story text/media are fetched at runtime from documented sources.
 export const DATA_ROOT="https://raw.githubusercontent.com/ArknightsAssets/ArknightsGamedata/master/cn/gamedata/";
 export const MEDIA_ROOT="https://raw.githubusercontent.com/ArknightsAssets/ArknightsAssets2/cn/assets/dyn/avg/";
+const VIDEO_ROOT="https://torappu.prts.wiki/assets/";
+export function videoUrl(resource){
+ if(!/^video\/(?:[a-z0-9_-]+\/)*[a-z0-9_-]+\.mp4$/i.test(resource||""))return null;
+ return VIDEO_ROOT+resource.toLowerCase();
+}
 export function attrs(source=""){
  const out={}; const re=/([\w]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^,\)]+))/g; let m;
  while((m=re.exec(source)))out[m[1].toLowerCase()]=(m[2]??m[3]??m[4]).trim();
@@ -15,7 +20,7 @@ export function imageUrl(kind,name){
  return MEDIA_ROOT+(kind==="character"?"characters/"+base+"/"+base+".png":(kind==="cg"?"images/":"backgrounds/")+base.toLowerCase()+".png");
 }
 export function parseStory(raw,id="chapter"){
- const steps=[]; let state={background:null,cg:null,actors:[],focus:0}; let route=null; let n=0; let pending=[]; const unsupported=new Set();
+ const steps=[]; let state={background:null,cg:null,actors:[],focus:0}; let route=null; let n=0; let videoIndex=0; let pending=[]; const unsupported=new Set();
  for(const original of raw.replace(/^\uFEFF/,"").split(/\r?\n/)){
   const line=original.trim(); if(!line||line.startsWith("//"))continue;
   const cmd=/^\[([\w]+)(?:\((.*)\))?\]\s*(.*)$/.exec(line);
@@ -35,6 +40,9 @@ export function parseStory(raw,id="chapter"){
      if(a.name)actors[slot]={key:a.name,url:imageUrl("character",a.name)};
      state={...state,actors:actors.filter(Boolean),focus:normalizeSlot(a.focus)==="r"?1:0};
     }
+   }else if(name==="video"){
+    // Dialogue and decision IDs are already used by published audio and saves.
+    steps.push({id:id+":video:"+videoIndex++,type:"video",video:videoUrl(a.res),route,scene:structuredClone(state),events:pending.splice(0)});
    }else if(name==="decision"){
     const labels=(a.options||"").split(";"),values=(a.values||"").split(";");
     steps.push({id:id+":"+n++,type:"choice",choices:labels.map((label,i)=>({label:clean(label),value:values[i]||String(i+1)})),route,scene:structuredClone(state),events:pending.splice(0)});
@@ -52,6 +60,15 @@ export function clean(text){return text.replace(/<[^>]+>/g,"").replace(/\{@nickn
 export function nextIndex(steps,from,choice){
  for(let i=from+1;i<steps.length;i++)if(!steps[i].route || steps[i].route.includes(choice))return i;
  return -1;
+}
+export function resumeIndex(steps,snapshot){
+ if(!snapshot)return 0;
+ const saved=steps.findIndex(step=>step.id===snapshot.stepId);
+ if(saved>=0)return saved;
+ // Older saves counted dialogue and choices only.
+ const positions=steps.flatMap((step,i)=>step.type==="video"?[]:[i]);
+ const index=Number.isInteger(snapshot.index)?snapshot.index:0;
+ return positions[Math.max(0,Math.min(index,positions.length-1))]??0;
 }
 export const CATEGORIES=[{id:"main",label:"主线"},{id:"side",label:"SideStory"},{id:"collection",label:"故事集"},{id:"personal",label:"干员密录"},{id:"other",label:"其他"}];
 // Early entries use archive-launch timestamps; first-release corrections are sourced in docs/catalog-sources.md.

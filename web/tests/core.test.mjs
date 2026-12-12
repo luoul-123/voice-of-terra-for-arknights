@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import {parseStory,nextIndex,resolveScene,attrs,imageUrl,catalogFrom,timelineFrom,nextChapter,previousStep} from "../lib/story.mjs";
+import {parseStory,nextIndex,resolveScene,attrs,imageUrl,videoUrl,resumeIndex,catalogFrom,timelineFrom,nextChapter,previousStep} from "../lib/story.mjs";
 import {portraitFrame,portraitUrl} from "../lib/portrait.mjs";
 import {DialogueAudio,resolveVoice} from "../lib/audio.mjs";
 test("stage geometry follows the artwork family across slots and expressions",()=>{
@@ -20,6 +20,26 @@ test("stage geometry follows the artwork family across slots and expressions",()
 test("original script names, nickname and CG directory",()=>{
  const {steps}=parseStory('[Image(image="bg_0_am")]\n[name="阿米娅"] Dr.{@nickname}，你好。');
  assert.equal(steps[0].speaker,"阿米娅");assert.equal(steps[0].text,"Dr.博士，你好。");assert.match(steps[0].scene.cg,/images\/bg_0_am.png$/);
+});
+test("embedded videos preserve published line IDs and saved positions",()=>{
+ const raw='[name="甲"] 第一行\n[Video(res="video/act55side/TL02.mp4")]\n[name="乙"] 第二行';
+ const {steps}=parseStory(raw,"chapter");
+ assert.deepEqual(steps.map(s=>s.id),["chapter:0","chapter:video:0","chapter:1"]);
+ assert.equal(steps[1].video,"https://torappu.prts.wiki/assets/video/act55side/tl02.mp4");
+ assert.equal(nextIndex(steps,0,null),1);
+ assert.equal(nextIndex(steps,1,null),2);
+ assert.equal(resumeIndex(steps,{index:1}),2);
+ assert.equal(resumeIndex(steps,{index:1,stepId:"chapter:video:0"}),1);
+});
+test("a video-only section is playable, and video URLs stay on the resource host",()=>{
+ const {steps}=parseStory('[StopMusic]\n[Background(image="bg_black")]\n[Video(res="video/02.mp4")]');
+ assert.equal(steps.length,1);
+ assert.equal(steps[0].type,"video");
+ assert.equal(resolveScene(steps,0).musicStopped,true);
+ assert.equal(nextIndex(steps,0,null),-1);
+ for(const path of ["https://other.example/video.mp4","video/../02.mp4","video/fragment.mp4?search=1"]){
+  assert.equal(videoUrl(path),null);
+ }
 });
 test("branch text and media follow selected option, including merged scene",()=>{
  const {steps}=parseStory('[Background(image="start")]\n[Decision(options="A;B",values="1;2")]\n[Predicate(references="1")]\n[Background(image="left")]\n[name="甲"] A\n[Predicate(references="2")]\n[Background(image="right")]\n[name="乙"] B\n[Predicate(references="1;2")]\n[name="丙"] C');
