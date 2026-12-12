@@ -41,6 +41,15 @@ test("a video-only section is playable, and video URLs stay on the resource host
   assert.equal(videoUrl(path),null);
  }
 });
+test("seeking to the last TL-ST-4 line still leads to the ending video",()=>{
+ const raw=fs.readFileSync(new URL("../pages/public/sample/level_act55side_st04.txt",import.meta.url),"utf8");
+ const {steps}=parseStory(raw);
+ const video=steps.length-1;
+ assert.equal(steps[video].type,"video");
+ assert.equal(steps[video-1].type,"line");
+ for(const choice of [null,"1","2"])assert.equal(nextIndex(steps,video-1,choice),video);
+ assert.equal(nextIndex(steps,video,null),-1);
+});
 test("branch text and media follow selected option, including merged scene",()=>{
  const {steps}=parseStory('[Background(image="start")]\n[Decision(options="A;B",values="1;2")]\n[Predicate(references="1")]\n[Background(image="left")]\n[name="甲"] A\n[Predicate(references="2")]\n[Background(image="right")]\n[name="乙"] B\n[Predicate(references="1;2")]\n[name="丙"] C');
  assert.equal(nextIndex(steps,0,"1"),1);assert.equal(nextIndex(steps,1,"1"),3);

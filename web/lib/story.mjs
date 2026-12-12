@@ -57,7 +57,14 @@ export function parseStory(raw,id="chapter"){
  return {id,steps,warnings:[...unsupported]};
 }
 export function clean(text){return text.replace(/<[^>]+>/g,"").replace(/\{@nickname\}/g,"博士").replace(/\\n/g,"\n").trim();}
+export function choiceForStep(step,choice){
+ const route=step?.route;
+ return route?.length&&!route.includes(choice)?route[0]:choice;
+}
 export function nextIndex(steps,from,choice){
+ // A seek or an older save can land on a line without its branch selected.
+ // At a choice step, the supplied value is the answer for the next branch.
+ if(steps[from]?.type!=="choice")choice=choiceForStep(steps[from],choice);
  for(let i=from+1;i<steps.length;i++)if(!steps[i].route || steps[i].route.includes(choice))return i;
  return -1;
 }

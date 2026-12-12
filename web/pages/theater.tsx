@@ -10,7 +10,7 @@ import VisitCounter from "./visit-counter";
 import ThemeSelector,{type Theme} from "../app/theme-selector";
 import {StaticDialogueAudio,KALTSIT,staticAudioPath,isVoicedChapter} from "./audio";
 import {CATALOG,loadStory} from "./story-api";
-import {nextIndex,nextChapter,resolveScene,MEDIA_ROOT,resumeIndex} from "../lib/story.mjs";
+import {nextIndex,nextChapter,resolveScene,MEDIA_ROOT,resumeIndex,choiceForStep} from "../lib/story.mjs";
 import {portraitFrame} from "../lib/portrait.mjs";
 type Scene={background:string|null;cg:string|null;actors:{key:string;url:string}[];focus:number};
 type Step={id:string;type:string;text?:string;speaker?:string;video?:string|null;route:string[]|null;choices?:{label:string;value:string}[];scene:Scene};
@@ -105,7 +105,7 @@ export default function Theater({mobile=false}:{mobile?:boolean}={}){
  useEffect(()=>{localStorage.setItem("zhousheng-settings",JSON.stringify({typing,volume,musicVolume,theme,mode}));},[typing,volume,musicVolume,theme,mode]);
  const loadChapter=useCallback(async(c:Chapter,resume?:any)=>{
   const requestId=++chapterEpoch.current;player.current?.stop();window.speechSynthesis?.cancel();setStarted(false);setLoading(true);setError("");setEnded(false);setHistory([]);setChapter(c);setSteps([]);
-  try{const j:any=await loadStory(c.id);if(requestId!==chapterEpoch.current)return;if(!j.steps.length)throw Error("本章暂时没有可播放的剧情");setSteps(j.steps);setIndex(resumeIndex(j.steps,resume));setChoice(resume?.choice||null);setDecisions(resume?.decisions||{});const keepListening=isVoicedChapter(c.id)||j.steps.every((item:Step)=>item.type==="video");if(listeningRef.current&&keepListening)setStarted(true);else if(!keepListening){setListening(false);listeningRef.current=false;}}
+  try{const j:any=await loadStory(c.id);if(requestId!==chapterEpoch.current)return;if(!j.steps.length)throw Error("本章暂时没有可播放的剧情");const restoredIndex=resumeIndex(j.steps,resume);setSteps(j.steps);setIndex(restoredIndex);setChoice(choiceForStep(j.steps[restoredIndex],resume?.choice??null));setDecisions(resume?.decisions||{});const keepListening=isVoicedChapter(c.id)||j.steps.every((item:Step)=>item.type==="video");if(listeningRef.current&&keepListening)setStarted(true);else if(!keepListening){setListening(false);listeningRef.current=false;}}
   catch(e){if(requestId===chapterEpoch.current)setError((e as Error).message||"章节加载失败");}finally{if(requestId===chapterEpoch.current)setLoading(false);}
  },[]);
  useEffect(()=>{let resume=null;try{resume=JSON.parse(localStorage.getItem("terra-manual-save")||localStorage.getItem("zhousheng-progress")||"null");}catch{}loadChapter(resume?.chapter||FIRST,resume);},[loadChapter]);
@@ -127,7 +127,7 @@ export default function Theater({mobile=false}:{mobile?:boolean}={}){
   if(!step)return;if(step.type==="choice"&&!selected)return;
   player.current?.stop();window.speechSynthesis?.cancel();
   if(selected)setDecisions(d=>({...d,[step.id]:selected}));
-  const route=selected??choice;const next=nextIndex(steps,index,route);
+  const route=selected??choiceForStep(step,choice);const next=nextIndex(steps,index,route);
   setHistory(h=>[...h,{index,step,choice}].slice(-200));
   if(next<0){setEnded(true);setVoiceStatus("ended");return;}
   setChoice(route);setIndex(next);
@@ -229,7 +229,7 @@ export default function Theater({mobile=false}:{mobile?:boolean}={}){
   <footer className="controlbar">
    <input className="progress-track" type="range" aria-label="剧情进度，拖动跳转" min="0" max={Math.max(0,steps.length-1)}
     value={index} disabled={loading||!steps.length}
-    onChange={e=>{setHistory([]);setIndex(+e.target.value);setEnded(false);setStarted(true);}}
+    onChange={e=>{const target=+e.target.value;setHistory([]);setIndex(target);setChoice(previous=>choiceForStep(steps[target],previous));setEnded(false);setStarted(true);}}
     style={{backgroundImage:`linear-gradient(90deg,var(--mint) ${steps.length>1?index/(steps.length-1)*100:0}%,var(--line) 0)`}}/>
    <div className="control-left"><button onClick={()=>openDrawer("chapters")}><BookOpen size={16}/>目录</button>{mobile&&<button onClick={()=>openDrawer("gallery")} aria-label="CG 图鉴"><Images size={16}/>CG 图鉴</button>}<span className="control-sep"/><button onClick={()=>openDrawer("history")}><History size={16}/>回顾</button><button disabled={loading||!step} onClick={()=>openDrawer("saves")}><Save size={16}/>存档</button></div>
    <div className="control-center"><button className="chapter-nav-button" aria-label="上一章" title="上一章" disabled={loading||!previousChapter} onClick={()=>backRef.current()}><SkipBack size={19}/><small>上一章</small></button><button className={"auto-button "+(auto?"active":"")} disabled={cutscene} onClick={()=>{if(listening){if(voiceStatus==="paused")player.current.resume();else player.current.pause();}else{if(!started)setStarted(true);setAuto(a=>!a);}}}>{(listening?voiceStatus!=="paused":auto)?<Pause size={14}/>:<Play size={14}/>}<span className="play-label">{listening?(voiceStatus==="paused"?"播放":"暂停"):"自动"}</span><span>{listening?"LISTEN":"AUTO"}</span></button><button className="chapter-nav-button" aria-label="下一章" title={nextSection?"下一章："+nextSection.code+" · "+nextSection.title+" · "+nextSection.tag:"没有下一章"} disabled={loading||!nextSection} onClick={continueSection}><small>下一章</small><SkipForward size={19}/></button></div>
