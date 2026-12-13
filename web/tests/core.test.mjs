@@ -122,6 +122,15 @@ test("selected preset overrides every speaker and narration",()=>{const personal
 test('new portrait expressions and action-only slots remain visible',()=>{const {steps}=parseStory('[charslot(slot="r",name="avg_180_amgoat_1#3$1")]\n[name="甲"] A\n[charslot(slot="r",posto="10,20",duration=1)]\n[name="甲"] B');const scene=resolveScene(steps,1);assert.equal(scene.actors.length,1);assert.equal(scene.actors[0].slot,'r');assert.match(scene.actors[0].url,/%233%241/);assert.deepEqual(scene.actors[0].offset,[10,20]);});
 test('full left and right slot names keep both portraits in Xiangjianhuan',()=>{const raw=fs.readFileSync(new URL('../pages/public/story/act40side/level_act40side_st01.txt',import.meta.url),'utf8');const {steps}=parseStory(raw);const scene=resolveScene(steps,31);assert.equal(steps[31].speaker,'朔');assert.deepEqual(scene.actors.map(actor=>actor.slot),['l','m','r']);assert.match(scene.actors[0].key,/avg_2024_chyue_1/);assert.equal(scene.actors[2].opacity,0);});
 test('animated charslot clear removes old portraits before Justin moves to center',()=>{const raw=fs.readFileSync(new URL('../pages/public/story/act25side/level_act25side_st01.txt',import.meta.url),'utf8');const {steps}=parseStory(raw);assert.deepEqual(resolveScene(steps,74).actors.map(actor=>actor.slot),['l','r']);assert.deepEqual(resolveScene(steps,75).actors,[]);assert.equal(steps[76].speaker,'小贾斯汀');const scene=resolveScene(steps,76);assert.deepEqual(scene.actors.map(actor=>actor.slot),['m']);assert.match(scene.actors[0].key,/avg_npc_892_1/);assert.equal(steps[76].scene.actors.length,1);assert.equal(steps[132].speaker,'杰克逊');assert.deepEqual(resolveScene(steps,132).actors,[]);});
+test('Mission Accomplished uses the transparent Texas portrait, never the white placeholder',()=>{
+ const index=JSON.parse(fs.readFileSync(new URL('../backend/media-index/portraits.json',import.meta.url),'utf8'));
+ assert.deepEqual(Object.keys(index).filter(key=>key!=='char_empty'&&index[key]==='char_empty'),[]);
+ const {steps}=parseReaderStory('[Character(name="char_103_angel_1#3",name2="char_102_texas_1#1",focus=2)]\n[name="德克萨斯"]一会见。');
+ const {actors,focus}=resolveScene(steps,0);
+ assert.equal(actors.length,2);
+ assert.equal(focus,1);
+ assert.match(portraitUrl(actors[focus].key),/\/char_102_texas_1\/char_102_texas_1\.png$/);
+});
 test('Lone Trail portraits resolve root files and unavailable expressions',()=>{
  assert.match(portraitUrl('avg_npc_134'),/\/characters\/avg_npc_134\.png$/);
  assert.match(portraitUrl('avg_npc_279_1#1$1'),/\/characters\/avg_npc_279_1%241\.png$/);

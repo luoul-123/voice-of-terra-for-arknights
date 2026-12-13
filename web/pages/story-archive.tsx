@@ -61,7 +61,7 @@ export default function StoryArchive({mobile=false,gallery=false,groups,currentI
    {gallery&&active?<CgViewer key={active.id} title={active.title} images={illustrations[active.id]??[]}/>:<div className="archive-content" ref={listRef}>
     {active?active.chapters.map((c:any)=><button className={"chapter-row "+(c.id===currentId?"selected":"")} key={c.id} aria-current={c.id===currentId?"true":undefined} onClick={()=>onSelect(c)}><span>{c.code||"ST"}</span><div><b>{c.title}</b><small>{c.tag}</small></div><ChevronRight size={16}/></button>):buckets.map((bucket,i)=><section className="archive-bucket" key={bucket.label+i}>
      {bucket.label&&<h3 className="timeline-date">{bucket.label}</h3>}
-     <div className={category==="all"||category==="personal"?"archive-grid timeline-grid":"archive-grid"}>{bucket.items.map((g:any)=>{
+     <div className={["all","personal","collection"].includes(category)?"archive-grid timeline-grid":"archive-grid"}>{bucket.items.map((g:any)=>{
       const card=["main","side"].includes(category),current=g.id===focusGroupId||g.chapters.some((c:any)=>c.id===currentId);
       return <button key={g.id} className={card?"archive-card":"archive-group-row"} data-current={current?"true":undefined} onClick={()=>open(g)}>
        {card&&<div className={`archive-cover archive-cover-${g.category}`}><img src={coverFor(g)} alt="" loading="lazy" onError={e=>{e.currentTarget.style.display="none";e.currentTarget.parentElement?.classList.add("cover-unavailable");}}/><b className="archive-cover-fallback">{g.title}</b></div>}
