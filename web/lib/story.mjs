@@ -1,6 +1,11 @@
 // Original parser. Story text/media are fetched at runtime from documented sources.
 export const DATA_ROOT="https://raw.githubusercontent.com/ArknightsAssets/ArknightsGamedata/master/cn/gamedata/";
 export const MEDIA_ROOT="https://raw.githubusercontent.com/ArknightsAssets/ArknightsAssets2/cn/assets/dyn/avg/";
+const VIDEO_ROOT="https://torappu.prts.wiki/assets/";
+export function videoUrl(resource){
+ if(!/^video\/(?:[a-z0-9_-]+\/)*[a-z0-9_-]+\.mp4$/i.test(resource||""))return null;
+ return VIDEO_ROOT+resource.toLowerCase();
+}
 export function attrs(source=""){
  const out={}; const re=/([\w]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^,\)]+))/g; let m;
  while((m=re.exec(source)))out[m[1].toLowerCase()]=(m[2]??m[3]??m[4]).trim();
@@ -12,10 +17,10 @@ export function imageUrl(kind,name){
  if(kind==="character")return globalThis.__terraPortraitUrl?.(name) || "/api/media?kind=portrait&name="+encodeURIComponent(name);
  const base=name.split("#")[0];
  // Background and CG identifiers refer to standalone images.
- return MEDIA_ROOT+(kind==="character"?"characters/"+base+"/"+base+".png":(kind==="cg"?"images/":"backgrounds/")+base+".png");
+ return MEDIA_ROOT+(kind==="character"?"characters/"+base+"/"+base+".png":(kind==="cg"?"images/":"backgrounds/")+base.toLowerCase()+".png");
 }
 export function parseStory(raw,id="chapter"){
- const steps=[]; let state={background:null,cg:null,actors:[],focus:0}; let route=null; let n=0; let pending=[]; const unsupported=new Set();
+ const steps=[]; let state={background:null,cg:null,actors:[],focus:0}; let route=null; let n=0; let videoIndex=0; let pending=[]; const unsupported=new Set();
  for(const original of raw.replace(/^\uFEFF/,"").split(/\r?\n/)){
   const line=original.trim(); if(!line||line.startsWith("//"))continue;
   const cmd=/^\[([\w]+)(?:\((.*)\))?\]\s*(.*)$/.exec(line);
@@ -35,6 +40,9 @@ export function parseStory(raw,id="chapter"){
      if(a.name)actors[slot]={key:a.name,url:imageUrl("character",a.name)};
      state={...state,actors:actors.filter(Boolean),focus:normalizeSlot(a.focus)==="r"?1:0};
     }
+   }else if(name==="video"){
+    // Dialogue and decision IDs are already used by published audio and saves.
+    steps.push({id:id+":video:"+videoIndex++,type:"video",video:videoUrl(a.res),route,scene:structuredClone(state),events:pending.splice(0)});
    }else if(name==="decision"){
     const labels=(a.options||"").split(";"),values=(a.values||"").split(";");
     steps.push({id:id+":"+n++,type:"choice",choices:labels.map((label,i)=>({label:clean(label),value:values[i]||String(i+1)})),route,scene:structuredClone(state),events:pending.splice(0)});
@@ -49,9 +57,39 @@ export function parseStory(raw,id="chapter"){
  return {id,steps,warnings:[...unsupported]};
 }
 export function clean(text){return text.replace(/<[^>]+>/g,"").replace(/\{@nickname\}/g,"博士").replace(/\\n/g,"\n").trim();}
+
+// Studio compares original text when publishing. Only the reader expands spacing.
+export function parseReaderStory(raw,id){
+ const story=parseStory(raw,id);
+ const spacing=value=>value.replace(/(?:\t|[\\/]t(?![a-zA-Z]))+/g," ");
+ for(const step of story.steps){
+  if(step.type==="line"){
+   step.text=spacing(step.text);
+   step.speaker=spacing(step.speaker);
+  }
+  if(step.type==="choice")for(const option of step.choices)option.label=spacing(option.label);
+ }
+ return story;
+}
+export function choiceForStep(step,choice){
+ const route=step?.route;
+ return route?.length&&!route.includes(choice)?route[0]:choice;
+}
 export function nextIndex(steps,from,choice){
+ // A seek or an older save can land on a line without its branch selected.
+ // At a choice step, the supplied value is the answer for the next branch.
+ if(steps[from]?.type!=="choice")choice=choiceForStep(steps[from],choice);
  for(let i=from+1;i<steps.length;i++)if(!steps[i].route || steps[i].route.includes(choice))return i;
  return -1;
+}
+export function resumeIndex(steps,snapshot){
+ if(!snapshot)return 0;
+ const saved=steps.findIndex(step=>step.id===snapshot.stepId);
+ if(saved>=0)return saved;
+ // Older saves counted dialogue and choices only.
+ const positions=steps.flatMap((step,i)=>step.type==="video"?[]:[i]);
+ const index=Number.isInteger(snapshot.index)?snapshot.index:0;
+ return positions[Math.max(0,Math.min(index,positions.length-1))]??0;
 }
 export const CATEGORIES=[{id:"main",label:"主线"},{id:"side",label:"SideStory"},{id:"collection",label:"故事集"},{id:"personal",label:"干员密录"},{id:"other",label:"其他"}];
 // Early entries use archive-launch timestamps; first-release corrections are sourced in docs/catalog-sources.md.
@@ -89,7 +127,15 @@ export function resolveScene(steps,index,decisions={}){
      const previous=slots.get(slot);
      if(Object.hasOwn(a,'name')){if(a.name)slots.set(slot,{...previous,key:a.name,url:imageUrl('character',a.name),slot});else slots.delete(slot);}
      const actor=slots.get(slot);
-     if(actor){if(a.ato!==undefined)actor.opacity=Number(a.ato);if(a.scale!==undefined)actor.scale=Number(a.scale);if(a.posto)actor.offset=a.posto.split(',').map(Number);}
+     if(actor){
+      if(a.ato!==undefined)actor.opacity=Number(a.ato);
+      if(a.scale!==undefined)actor.scale=Number(a.scale);
+      for(const [attribute,property] of [['posto','offset'],['poszoom','zoomPivot']]){
+       if(!a[attribute])continue;
+       const point=a[attribute].split(',').map(Number);
+       if(point.length===2 && point.every(Number.isFinite))actor[property]=point;
+      }
+     }
     }
     const actors=['l','m','r'].map(slot=>slots.get(slot)).filter(Boolean);
     const focus=normalizeSlot(a.focus);

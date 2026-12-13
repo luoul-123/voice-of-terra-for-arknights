@@ -1,5 +1,5 @@
 import catalog from "./catalog.json";
-import {parseStory} from "../lib/story.mjs";
+import {parseReaderStory} from "../lib/story.mjs";
 
 export const CATALOG=catalog;
 const LOCAL_MAIN_CHAPTERS=new Map(catalog.filter(group=>/^main_[0-8]$/.test(group.id))
@@ -15,7 +15,7 @@ export async function loadStory(id:string){
     const source=localGroup==='act55side'?'sample/':`story/${localGroup}/`;
     const response=await fetch(import.meta.env.BASE_URL+source+id.split('/').pop()+'.txt');
     if(!response.ok)throw Error('剧情暂时无法加载');
-    return parseStory(await response.text(),id);
+    return parseReaderStory(await response.text(),id);
   }
   for(const base of SOURCES){
     try{
@@ -23,7 +23,7 @@ export async function loadStory(id:string){
       if(!response.ok)continue;
       const raw=await response.text();
       if(/^\s*</.test(raw))continue;
-      const data=parseStory(raw,id);
+      const data=parseReaderStory(raw,id);
       if(data.steps.length)return data;
     }catch{}
   }

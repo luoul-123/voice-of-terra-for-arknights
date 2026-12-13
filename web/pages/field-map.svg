@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1000 710" preserveAspectRatio="none">
+  <defs>
+    <path id="ridge" d="M-420 -160C-320 -84 -346 27 -267 43S-167 48 -152 96S-105 159 -33 149S62 172 96 215S235 280 328 252"/>
+    <g id="lines">
+      <use xlink:href="#ridge" stroke-width="1.6"/>
+      <use xlink:href="#ridge" transform="scale(.946 .953)"/>
+      <use xlink:href="#ridge" transform="scale(.9 .915)"/>
+      <use xlink:href="#ridge" transform="scale(.86 .86)"/>
+      <use xlink:href="#ridge" transform="scale(.825 .81)"/>
+    </g>
+    <g id="terrain" fill="none" stroke="#a6dace" stroke-width="1.1">
+      <use xlink:href="#lines" transform="scale(1.65)" opacity=".05"/>
+      <use xlink:href="#lines" transform="scale(1.29)" opacity=".08"/>
+      <use xlink:href="#lines" opacity=".12"/>
+      <use xlink:href="#lines" transform="scale(.76)" opacity=".16"/>
+      <use xlink:href="#lines" transform="scale(.57)" opacity=".2"/>
+      <use xlink:href="#lines" transform="scale(.42)" opacity=".19"/>
+      <use xlink:href="#lines" transform="scale(.3)" opacity=".13"/>
+    </g>
+    <path id="dove" d="M-28 14l8-9 13-4Q-22-6-29-24l11 8-6-11 11 10-2-9Q-8-22 0-6 8-12 25-14L14-7l8-1-13 8Q17-1 18 3l6 2-6 1Q8 15-5 8l-14 11 1-5z"/>
+    <g id="pin" fill="none" stroke="#e3fa84">
+      <circle r="7"/><circle r="2" fill="#e3fa84"/>
+    </g>
+  </defs>
+  <use xlink:href="#terrain" transform="translate(952 -58) rotate(-28)"/>
+  <use xlink:href="#terrain" transform="translate(-32 650) rotate(158) scale(1.16)" opacity=".73"/>
+  <g opacity=".45">
+    <path d="M460-8C521 134 654 6 742 55S893 149 1031 74" fill="none" stroke="#ceeeb5" stroke-dasharray="2 6"/>
+    <use xlink:href="#pin" x="601" y="57"/>
+    <use xlink:href="#pin" x="932" y="113"/>
+  </g>
+  <g fill="#d2ebd6">
+    <use xlink:href="#dove" transform="translate(729 35) rotate(-19) scale(.41)" opacity=".27"/>
+    <use xlink:href="#dove" transform="translate(774 65) rotate(-10) scale(.68)" opacity=".42"/>
+    <use xlink:href="#dove" transform="translate(843 46) rotate(-32) scale(1.06)" opacity=".63"/>
+    <use xlink:href="#dove" transform="translate(892 24) rotate(-12) scale(.33)" opacity=".3"/>
+  </g>
+</svg>

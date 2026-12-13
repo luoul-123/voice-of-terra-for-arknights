@@ -235,7 +235,7 @@ def fallback_voices():
     narrator_name=store.get(narrator_id,{}).get("speaker","系统旁白")
     return [{"id":"__narrator","speaker":narrator_name,"version":version,"kind":"narrator"},{"id":"__npc","speaker":"默认男女声" if any(config.values()) else "通用角色","version":version,"kind":"fallback"}]
 
-def synthesize(ident, text, version=None, preview=False, mode="reference", speaker="", reader=""):
+def synthesize(ident, text, version=None, preview=False, mode="reference", speaker="", reader="", *, cache_wav=True):
     global LOADED
     text = str(text).strip()
     if not text or len(text) > 600: raise ValueError("台词长度需要在 1–600 字之间")
@@ -258,9 +258,9 @@ def synthesize(ident, text, version=None, preview=False, mode="reference", speak
         if not published: raise ValueError("该角色尚未发布音色")
         if version != published["version"]: raise ValueError("音色已更新，请刷新后重试")
         models = published["models"]; reference = published["reference"]; identity = version
-    return render_reference(ident,text,models,reference,identity,c.get("language","zh"),c.get("speed_factor",1.0))
+    return render_reference(ident,text,models,reference,identity,c.get("language","zh"),c.get("speed_factor",1.0),cache_wav=cache_wav)
 
-def render_reference(ident,text,models,reference,identity,language="zh",speed_factor=1.0):
+def render_reference(ident,text,models,reference,identity,language="zh",speed_factor=1.0,*,cache_wav=True):
     global LOADED
     speed_factor = float(speed_factor)
     if not 0.5 <= speed_factor <= 2.0:
@@ -270,11 +270,10 @@ def render_reference(ident,text,models,reference,identity,language="zh",speed_fa
         cache_key.append({"speed_factor":speed_factor})
     digest = hashlib.sha256(json.dumps(cache_key, sort_keys=True).encode()).hexdigest()
     target = DATA / "audio" / (digest+".wav")
-    target.parent.mkdir(exist_ok=True)
-    if target.exists(): return target.read_bytes()
+    if cache_wav and target.exists(): return target.read_bytes()
     with GPU:
         speech_queue.check_current()
-        if target.exists(): return target.read_bytes()
+        if cache_wav and target.exists(): return target.read_bytes()
         start_engine()
         if LOADED != models:
             engine_request("/set_gpt_weights", {"weights_path": models["gpt"]})
@@ -282,7 +281,9 @@ def render_reference(ident,text,models,reference,identity,language="zh",speed_fa
             LOADED = models
         sound = engine_request("/tts", {"text": text, "text_lang": "zh", "ref_audio_path": reference["path"], "prompt_text": reference["text"], "prompt_lang": language, "text_split_method": "cut5", "media_type": "wav", "streaming_mode": False, "speed_factor": speed_factor})
         if not (sound.startswith(b"RIFF") and sound[8:12] == b"WAVE"): raise RuntimeError("引擎没有返回有效音频")
-        temporary = target.with_suffix(".tmp"); temporary.write_bytes(sound); temporary.replace(target)
+        if cache_wav:
+            target.parent.mkdir(exist_ok=True)
+            temporary = target.with_suffix(".tmp"); temporary.write_bytes(sound); temporary.replace(target)
         return sound
 
 def queue_job(kind, ident, epochs=2):

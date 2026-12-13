@@ -1,12 +1,63 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import {parseStory,nextIndex,resolveScene,attrs,imageUrl,catalogFrom,timelineFrom,nextChapter,previousStep} from "../lib/story.mjs";
-import {portraitUrl} from "../lib/portrait.mjs";
+import {parseStory,nextIndex,resolveScene,attrs,imageUrl,videoUrl,resumeIndex,catalogFrom,timelineFrom,nextChapter,previousStep} from "../lib/story.mjs";
+import {portraitFrame,portraitUrl} from "../lib/portrait.mjs";
 import {DialogueAudio,resolveVoice} from "../lib/audio.mjs";
+import {parseReaderStory} from "../lib/story.mjs";
+test("reader expands tab markers without moving audio IDs or rewriting draft text",()=>{
+ const raw='[name="博士"]（轻声）你/t好\\t吗\t？ /test\n[Decision(options="去/t看看;等一等",values="1;2")]';
+ const parsed=parseReaderStory(raw,"story").steps;
+ assert.equal(parsed[0].text,"（轻声）你 好 吗 ？ /test");
+ assert.equal(parsed[1].choices[0].label,"去 看看");
+ assert.deepEqual(parsed.map(s=>s.id),["story:0","story:1"]);
+ assert.match(parseStory(raw,"story").steps[0].text,/你\/t好/);
+});
+test("stage geometry follows the artwork family across slots and expressions",()=>{
+ const iris=portraitFrame("avg_338_iris_1#3$1","r");
+ const bena=portraitFrame("avg_369_bena_1#9$1","l");
+ assert.deepEqual(iris,{width:970,height:970,x:160,y:160});
+ assert.deepEqual(bena,{width:730,height:730,x:-200,y:210});
+ assert.deepEqual(portraitFrame("avg_338_iris_1#4$1","r"),iris);
+ const moved=portraitFrame("avg_338_iris_1#3$1","r",[10,20]);
+ assert.equal(moved.x,iris.x+10);
+ assert.equal(moved.y,iris.y-20);
+ assert.deepEqual(portraitFrame("char_002_amiya_10","m"),portraitFrame("char_002_amiya_1","m"));
+ assert.equal(portraitFrame("char_002_amiya_10","m").width,1090);
+ assert.equal(portraitFrame("unknown_future_actor","m"),null);
+});
 test("original script names, nickname and CG directory",()=>{
  const {steps}=parseStory('[Image(image="bg_0_am")]\n[name="阿米娅"] Dr.{@nickname}，你好。');
  assert.equal(steps[0].speaker,"阿米娅");assert.equal(steps[0].text,"Dr.博士，你好。");assert.match(steps[0].scene.cg,/images\/bg_0_am.png$/);
+});
+test("embedded videos preserve published line IDs and saved positions",()=>{
+ const raw='[name="甲"] 第一行\n[Video(res="video/act55side/TL02.mp4")]\n[name="乙"] 第二行';
+ const {steps}=parseStory(raw,"chapter");
+ assert.deepEqual(steps.map(s=>s.id),["chapter:0","chapter:video:0","chapter:1"]);
+ assert.equal(steps[1].video,"https://torappu.prts.wiki/assets/video/act55side/tl02.mp4");
+ assert.equal(nextIndex(steps,0,null),1);
+ assert.equal(nextIndex(steps,1,null),2);
+ assert.equal(resumeIndex(steps,{index:1}),2);
+ assert.equal(resumeIndex(steps,{index:1,stepId:"chapter:video:0"}),1);
+});
+test("a video-only section is playable, and video URLs stay on the resource host",()=>{
+ const {steps}=parseStory('[StopMusic]\n[Background(image="bg_black")]\n[Video(res="video/02.mp4")]');
+ assert.equal(steps.length,1);
+ assert.equal(steps[0].type,"video");
+ assert.equal(resolveScene(steps,0).musicStopped,true);
+ assert.equal(nextIndex(steps,0,null),-1);
+ for(const path of ["https://other.example/video.mp4","video/../02.mp4","video/fragment.mp4?search=1"]){
+  assert.equal(videoUrl(path),null);
+ }
+});
+test("seeking to the last TL-ST-4 line still leads to the ending video",()=>{
+ const raw=fs.readFileSync(new URL("../pages/public/sample/level_act55side_st04.txt",import.meta.url),"utf8");
+ const {steps}=parseStory(raw);
+ const video=steps.length-1;
+ assert.equal(steps[video].type,"video");
+ assert.equal(steps[video-1].type,"line");
+ for(const choice of [null,"1","2"])assert.equal(nextIndex(steps,video-1,choice),video);
+ assert.equal(nextIndex(steps,video,null),-1);
 });
 test("branch text and media follow selected option, including merged scene",()=>{
  const {steps}=parseStory('[Background(image="start")]\n[Decision(options="A;B",values="1;2")]\n[Predicate(references="1")]\n[Background(image="left")]\n[name="甲"] A\n[Predicate(references="2")]\n[Background(image="right")]\n[name="乙"] B\n[Predicate(references="1;2")]\n[name="丙"] C');
@@ -71,6 +122,15 @@ test("selected preset overrides every speaker and narration",()=>{const personal
 test('new portrait expressions and action-only slots remain visible',()=>{const {steps}=parseStory('[charslot(slot="r",name="avg_180_amgoat_1#3$1")]\n[name="甲"] A\n[charslot(slot="r",posto="10,20",duration=1)]\n[name="甲"] B');const scene=resolveScene(steps,1);assert.equal(scene.actors.length,1);assert.equal(scene.actors[0].slot,'r');assert.match(scene.actors[0].url,/%233%241/);assert.deepEqual(scene.actors[0].offset,[10,20]);});
 test('full left and right slot names keep both portraits in Xiangjianhuan',()=>{const raw=fs.readFileSync(new URL('../pages/public/story/act40side/level_act40side_st01.txt',import.meta.url),'utf8');const {steps}=parseStory(raw);const scene=resolveScene(steps,31);assert.equal(steps[31].speaker,'朔');assert.deepEqual(scene.actors.map(actor=>actor.slot),['l','m','r']);assert.match(scene.actors[0].key,/avg_2024_chyue_1/);assert.equal(scene.actors[2].opacity,0);});
 test('animated charslot clear removes old portraits before Justin moves to center',()=>{const raw=fs.readFileSync(new URL('../pages/public/story/act25side/level_act25side_st01.txt',import.meta.url),'utf8');const {steps}=parseStory(raw);assert.deepEqual(resolveScene(steps,74).actors.map(actor=>actor.slot),['l','r']);assert.deepEqual(resolveScene(steps,75).actors,[]);assert.equal(steps[76].speaker,'小贾斯汀');const scene=resolveScene(steps,76);assert.deepEqual(scene.actors.map(actor=>actor.slot),['m']);assert.match(scene.actors[0].key,/avg_npc_892_1/);assert.equal(steps[76].scene.actors.length,1);assert.equal(steps[132].speaker,'杰克逊');assert.deepEqual(resolveScene(steps,132).actors,[]);});
+test('Mission Accomplished uses the transparent Texas portrait, never the white placeholder',()=>{
+ const index=JSON.parse(fs.readFileSync(new URL('../backend/media-index/portraits.json',import.meta.url),'utf8'));
+ assert.deepEqual(Object.keys(index).filter(key=>key!=='char_empty'&&index[key]==='char_empty'),[]);
+ const {steps}=parseReaderStory('[Character(name="char_103_angel_1#3",name2="char_102_texas_1#1",focus=2)]\n[name="德克萨斯"]一会见。');
+ const {actors,focus}=resolveScene(steps,0);
+ assert.equal(actors.length,2);
+ assert.equal(focus,1);
+ assert.match(portraitUrl(actors[focus].key),/\/char_102_texas_1\/char_102_texas_1\.png$/);
+});
 test('Lone Trail portraits resolve root files and unavailable expressions',()=>{
  assert.match(portraitUrl('avg_npc_134'),/\/characters\/avg_npc_134\.png$/);
  assert.match(portraitUrl('avg_npc_279_1#1$1'),/\/characters\/avg_npc_279_1%241\.png$/);
