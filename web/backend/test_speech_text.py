@@ -6,6 +6,12 @@ from speech_text import PAUSE_MS, render_story, speech_plan, speech_preview
 
 
 class StorySpeechTests(unittest.TestCase):
+    def test_mon3tr_is_spoken_as_a_word_only(self):
+        self.assertEqual(speech_preview("我是Mon3tr，MON3TR小姐！"), "我是monster，monster小姐！")
+        self.assertEqual(speech_preview("Dr.博士，mon3tr——（小声）Mon3tr！"), "博士，monster〔停顿〕monster！")
+        self.assertEqual(speech_preview("XMon3tr Mon3tr2 foo_Mon3tr Monster"), "XMon3tr Mon3tr2 foo_Mon3tr Monster")
+        self.assertEqual(render_story("Mon3tr正在观察。", lambda text: text), "monster正在观察。")
+
     def test_clock(self):
         for text, expected in [
             ("Dr.博士，11：00am集合", "博士，上午十一点集合"),

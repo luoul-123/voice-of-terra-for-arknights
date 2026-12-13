@@ -15,6 +15,12 @@ _ACTION = re.compile(
     r"沉默|停顿|停下|笑|哭泣|咽口水|吸溜|终端|跺脚|耳朵|羽毛|嘶吼|喘息|喘气|"
     r"张望|张牙舞爪|动作|积蓄能量|逼近|张开爪子|[声吼语鸣叫啸]$")
 _DASH = re.compile(r"[—―⸺]+|－{2,}|-{2,}")
+_MON3TR = re.compile(r"(?<![a-z0-9_])mon3tr(?![a-z0-9_])", re.I | re.ASCII)
+
+
+def spoken_names(text):
+    """Pronunciation aliases for synthesis only. Leave script and speaker IDs intact."""
+    return _MON3TR.sub("monster", text)
 
 
 def display_spacing(text):
@@ -57,7 +63,7 @@ def speech_plan(text):
             return ""
         return inside
 
-    text = _NOTE.sub(note, text)
+    text = spoken_names(_NOTE.sub(note, text))
     parts = []
     for i, fragment in enumerate(_DASH.split(text)):
         if i and (not parts or parts[-1] is not None):
