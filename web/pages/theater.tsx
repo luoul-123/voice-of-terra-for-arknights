@@ -1,5 +1,5 @@
 "use client";
-import {useCallback,useEffect,useLayoutEffect,useMemo,useRef,useState} from "react";
+import {useCallback,useEffect,useMemo,useRef,useState} from "react";
 import {createPortal} from "react-dom";
 import {BookOpen,Settings2,Volume2,VolumeX,Play,Pause,History,ChevronLeft,ChevronRight,X,Maximize,Minimize,Headphones,Check,RefreshCw,LoaderCircle,SkipBack,SkipForward,Triangle,Save,PictureInPicture2,ArrowLeftRight,Images} from "lucide-react";
 import StoryArchive from "./story-archive";
@@ -7,7 +7,6 @@ import StoryMusic from "./story-music";
 import Cutscene from "./cutscene";
 import DesktopPet from "./desktop-pet";
 import VisitCounter from "./visit-counter";
-import ThemeSelector,{type Theme} from "../app/theme-selector";
 import {StaticDialogueAudio,KALTSIT,staticAudioPath,isVoicedChapter} from "./audio";
 import {CATALOG,loadStory} from "./story-api";
 import {nextIndex,nextChapter,resolveScene,MEDIA_ROOT,resumeIndex,choiceForStep} from "../lib/story.mjs";
@@ -86,16 +85,6 @@ export default function Theater({mobile=false}:{mobile?:boolean}={}){
  const [chapter,setChapter]=useState<Chapter>(FIRST),[steps,setSteps]=useState<Step[]>([]),[index,setIndex]=useState(0),[choice,setChoice]=useState<string|null>(null),[decisions,setDecisions]=useState<Record<string,string>>({});
  const [catalog,setCatalog]=useState<Group[]>(CATALOG),[loading,setLoading]=useState(true),[error,setError]=useState(""),[drawer,setDrawer]=useState<string|null>(null);
  const [history,setHistory]=useState<{index:number;step:Step;choice:string|null}[]>([]),[typing,setTyping]=useState(true),[shown,setShown]=useState(0);
- const [theme,setTheme]=useState<Theme>(()=>{
-  try{return JSON.parse(localStorage.getItem("zhousheng-settings")||"null")?.theme==="light"?"light":"dark";}
-  catch{return "dark";}
- });
- useLayoutEffect(()=>{
-  if(!mobile)return;
-  document.documentElement.dataset.readerTheme=theme;
-  document.querySelector('meta[name="color-scheme"]')?.setAttribute("content",theme);
-  document.querySelector('meta[name="theme-color"]')?.setAttribute("content",theme==="light"?"#f5f7f3":"#0c1418");
- },[mobile,theme]);
  const readerVoice=KALTSIT;
  const [listening,setListening]=useState(false);const listeningRef=useRef(false),moveRef=useRef<()=>void>(()=>{}),backRef=useRef<()=>void>(()=>{});
  const [auto,setAuto]=useState(false),[muted,setMuted]=useState(false),[musicVolume,setMusicVolume]=useState(.35),[volume,setVolume]=useState(.85),[rate,setRate]=useState(1);
@@ -115,7 +104,7 @@ export default function Theater({mobile=false}:{mobile?:boolean}={}){
  useEffect(()=>{
   try{const manual=JSON.parse(localStorage.getItem("terra-manual-save")||"null");const slots=JSON.parse(localStorage.getItem("terra-save-slots")||"null");setSaves(Array.isArray(slots)?slots:manual?[{...manual,name:manual.name||"旧版存档"}]:[]);const s=manual||JSON.parse(localStorage.getItem("zhousheng-progress")||"null");if(s)setSaved(s);const settings=JSON.parse(localStorage.getItem("zhousheng-settings")||"null");if(settings){setTyping(settings.typing??true);setVolume(settings.volume??.85);setMusicVolume(settings.musicVolume??.35);setMode(settings.mode==="scroll"?"scroll":"dialogue");}}catch{}
  },[]);
- useEffect(()=>{localStorage.setItem("zhousheng-settings",JSON.stringify({typing,volume,musicVolume,theme,mode}));},[typing,volume,musicVolume,theme,mode]);
+ useEffect(()=>{localStorage.setItem("zhousheng-settings",JSON.stringify({typing,volume,musicVolume,mode}));},[typing,volume,musicVolume,mode]);
  const loadChapter=useCallback(async(c:Chapter,resume?:any)=>{
   const requestId=++chapterEpoch.current;player.current?.stop();window.speechSynthesis?.cancel();setStarted(false);setLoading(true);setError("");setEnded(false);setHistory([]);setChapter(c);setSteps([]);
   try{const j:any=await loadStory(c.id);if(requestId!==chapterEpoch.current)return;if(!j.steps.length)throw Error("本章暂时没有可播放的剧情");const restoredIndex=resumeIndex(j.steps,resume);setSteps(j.steps);setIndex(restoredIndex);setChoice(choiceForStep(j.steps[restoredIndex],resume?.choice??null));setDecisions(resume?.decisions||{});const keepListening=isVoicedChapter(c.id)||j.steps.every((item:Step)=>item.type==="video");if(listeningRef.current&&keepListening)setStarted(true);else if(!keepListening){setListening(false);listeningRef.current=false;}}
@@ -212,7 +201,7 @@ export default function Theater({mobile=false}:{mobile?:boolean}={}){
   try{localStorage.setItem("terra-save-slots",JSON.stringify(updated));localStorage.setItem("terra-manual-save",JSON.stringify(snapshot));setSaves(updated);setSaved(snapshot);setToast("已覆盖存档："+(snapshot.name||snapshot.chapter.title));}
   catch{setToast("存档未能写入，请检查浏览器存储空间后重试");}
  };
- return <main className="theater" data-theme={theme}>
+ return <main className="theater" data-theme="dark">
   <StoryMusic music={scene?.music||lastMusic.current} volume={musicVolume*(scene?.musicVolume??1)} active={(started||loading)&&!cutscene&&!(listening&&voiceStatus==="paused")}/>
   <div className="scene" onClick={advance} aria-hidden="true">
    <img key={scene?.background||"blank"} className="background" style={{opacity:started&&!scene?.background?0:undefined}} src={scene?.background||BG} alt="" onError={e=>{e.currentTarget.style.opacity="0";}}/>
@@ -268,7 +257,6 @@ export default function Theater({mobile=false}:{mobile?:boolean}={}){
    {drawer==="history"&&<div className="backlog" ref={backlogRef}>{!transcript.length?<p className="muted">读过的台词会出现在这里。</p>:transcript.map(({index:i,step:s})=><div className={"backlog-entry "+(i===index?"current":"")} key={s.id} aria-current={i===index?"true":undefined}><span>{i===index?"▶":String(i+1).padStart(3,"0")}</span><div><b>{s.speaker||"旁白"}</b><p>{s.text}</p></div></div>)}</div>}
    {drawer==="saves"&&<div className="save-manager"><p>存档保存在当前浏览器中。</p><div className="save-form"><input aria-label="存档名称" placeholder="给这个存档命名" value={saveName} maxLength={32} onChange={e=>setSaveName(e.target.value)}/><button className="primary" onClick={()=>{const snapshot={chapter,index,stepId:step?.id,choice,decisions,time:Date.now(),name:saveName.trim()||`${chapter.code} · ${chapter.title}`};const updated=[snapshot,...saves];localStorage.setItem("terra-save-slots",JSON.stringify(updated));localStorage.setItem("terra-manual-save",JSON.stringify(snapshot));setSaves(updated);setSaved(snapshot);setSaveName("");setToast("已保存新存档");}}>新建存档</button></div>{saves.map((s,i)=><div className="save-slot" key={s.time+i}><div><b>{s.name||s.chapter?.title||"旧存档"}</b><small>{s.chapter?.code} · {new Date(s.time).toLocaleString("zh-CN")}</small></div><button onClick={()=>{setDrawer(null);void loadChapter(s.chapter,s).then(()=>setStarted(true));}}>读取</button><button disabled={loading||!step} title="用当前阅读进度覆盖此存档，保留名称" aria-label={"覆盖存档："+(s.name||s.chapter?.title||"旧存档")} onClick={()=>overwriteSave(i)}>覆盖</button><input aria-label="修改存档名称" defaultValue={s.name||""} maxLength={32} onBlur={e=>{const name=e.target.value.trim();if(!name||name===s.name)return;const updated=saves.map((item,n)=>n===i?{...item,name}:item);setSaves(updated);localStorage.setItem("terra-save-slots",JSON.stringify(updated));}}/><button onClick={()=>{const updated=saves.filter((_,n)=>n!==i);setSaves(updated);localStorage.setItem("terra-save-slots",JSON.stringify(updated));}}>删除</button></div>)}</div>}
    {drawer==="settings"&&<div className="settings">
-    <ThemeSelector value={theme} onChange={setTheme}/>
     <div className="setting-row"><div><b>逐字显示台词</b><p>点击补全，再点击推进剧情</p></div><button className={"switch "+(typing?"on":"")} aria-label="逐字显示台词" aria-pressed={typing} onClick={()=>setTyping(t=>!t)}><span/></button></div>
     <label className="slider-setting"><span>背景音乐音量 <b>{Math.round(musicVolume*100)}%</b></span><input aria-label="背景音乐音量" type="range" min="0" max="1" step=".05" value={musicVolume} onChange={e=>setMusicVolume(+e.target.value)}/></label>
     <label className="slider-setting"><span>配音音量 <b>{Math.round(volume*100)}%</b></span><input type="range" min="0" max="1" step=".05" aria-label="配音音量" value={volume} onChange={e=>setVolume(+e.target.value)}/></label>
