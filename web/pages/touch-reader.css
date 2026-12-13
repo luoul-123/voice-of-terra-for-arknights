@@ -45,7 +45,8 @@
  .scroll-reader{top:54px;bottom:56px;padding-top:4px}
  .listen-badge{top:52px;right:12px;padding:4px 7px}
  .choice-panel,.center-card{top:50%;max-height:calc(100% - 110px);overflow:auto}
- .choice-panel{gap:5px}.choice-panel>button,.center-card{padding:10px 16px}
+ .theater .choice-panel{gap:5px;max-height:calc(100% - 110px);padding:9px}
+ .theater .choice-panel>button,.center-card{padding:10px 16px}
  .drawer.archive-drawer,.drawer.saves-drawer{width:96%;height:96%;max-height:100%;padding:9px 14px}
  .drawer.settings-drawer,.drawer.history-drawer{padding:10px 16px}
  .drawer .drawer-head{margin-bottom:6px}.drawer .drawer-head h2{margin:0;font-size:19px}

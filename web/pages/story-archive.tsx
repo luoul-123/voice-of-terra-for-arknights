@@ -21,13 +21,13 @@ export default function StoryArchive({mobile=false,gallery=false,groups,currentI
  const matches=(g:any)=>!q||[g.title,g.operator,...g.chapters.flatMap((c:any)=>[c.title,c.code,c.operator])].filter(Boolean).join(" ").toLocaleLowerCase().includes(q);
  const years=[...new Set<string>(groups.filter((g:any)=>g.releasedAt).map((g:any)=>releaseDate(g.releasedAt).slice(0,4)))].sort();
  const eras=[...new Set(Object.values(STORY_CHRONOLOGY).map(item=>item.era))].filter(era=>era.startsWith("泰拉历")).sort().concat("联动剧情","年代未详");
- const entries=useMemo(()=>groups.filter((g:any)=>(category==="all"||g.category===category)&&matches(g)&&(year==="all"||(storyView?storyEra(g)===year:releaseDate(g.releasedAt).startsWith(year)))).sort((a:any,b:any)=>{
+ const entries=useMemo(()=>groups.filter((g:any)=>(category==="all"||g.category===category)&&matches(g)&&(!storyView||g.category!=="personal")&&(year==="all"||(storyView?storyEra(g)===year:releaseDate(g.releasedAt).startsWith(year)))).sort((a:any,b:any)=>{
   if(storyView){const datedA=storyEra(a).startsWith("泰拉历"),datedB=storyEra(b).startsWith("泰拉历");if(datedA!==datedB)return datedA?-1:1;return (order==="newest"?-1:1)*(storyRank(a)-storyRank(b))||a.groupSort-b.groupSort;}
   if(!a.releasedAt||!b.releasedAt)return a.releasedAt?-1:b.releasedAt?1:0;
   return (order==="newest"?-1:1)*(a.releasedAt-b.releasedAt)||a.groupSort-b.groupSort;
  }),[groups,category,q,year,storyView,order]);
  const active=groups.find((g:any)=>g.id===selected);
- const buckets=useMemo(()=>{const result:{label:string;items:any[]}[]=[];for(const g of entries){const label=category==="all"?(storyView?storyEra(g):g.releasedAt?releaseDate(g.releasedAt).slice(0,4):"日期待补"):"";let bucket=result[result.length-1];if(!bucket||bucket.label!==label){bucket={label,items:[]};result.push(bucket);}bucket.items.push(g);}return result;},[entries,category,storyView]);
+ const buckets=useMemo(()=>{const result:{label:string;items:any[]}[]=[];for(const g of entries){const label=category==="all"?(storyView?storyEra(g):g.releasedAt?releaseDate(g.releasedAt).slice(0,4):g.category==="personal"?"干员密录":"日期待补"):"";let bucket=result[result.length-1];if(!bucket||bucket.label!==label){bucket={label,items:[]};result.push(bucket);}bucket.items.push(g);}return result;},[entries,category,storyView]);
  useEffect(()=>{const frame=listRef.current;if(!frame)return;const raf=requestAnimationFrame(()=>{
   if(selected){const row=frame.querySelector<HTMLElement>(".chapter-row.selected");frame.scrollTop=row?row.offsetTop-(mobile?0:frame.offsetTop)-frame.clientHeight/2:0;}
   else frame.scrollTop=savedScroll.current;
@@ -43,12 +43,12 @@ export default function StoryArchive({mobile=false,gallery=false,groups,currentI
  const timeline=category==="all"&&<div className="archive-views" role="tablist" aria-label="剧情时间线"><button role="tab" aria-selected={!storyView} onClick={()=>{reset();setView("timeline");setYear("all");}}><CalendarDays size={15}/>实装时间线</button><button role="tab" aria-selected={storyView} onClick={()=>{reset();setView("story");setYear("all");}}><CalendarDays size={15}/>剧情时间线</button></div>;
  const filters=<>
   <div className="timeline-toolbar"><label>{storyView?"剧情年代":"实装年份"}<select aria-label={storyView?"剧情年代":"实装年份"} value={year} onChange={e=>{reset();setYear(e.target.value);}}><option value="all">全部</option>{(storyView?eras:years).map(y=><option key={y}>{y}</option>)}</select></label><select aria-label="时间顺序" value={order} onChange={e=>{reset();setOrder(e.target.value);}}><option value="oldest">从最早到最新</option><option value="newest">从最新到最早</option></select></div>
-  {storyView&&<p className="timeline-note">按故事主要发生时期排列，年代未详的剧情单独列出。<a href="https://fables.lone-trail.com/timeline/" target="_blank" rel="noreferrer">考据参考 ↗</a></p>}
+  {storyView&&<p className="timeline-note">按故事主要发生时期排列，干员密录请在独立分类查看。<a href="https://fables.lone-trail.com/timeline/" target="_blank" rel="noreferrer">考据参考 ↗</a></p>}
  </>;
  return <div className="story-archive archive-browser" data-detail={Boolean(active)}>
   <nav className="archive-categories" aria-label="剧情分类">{!gallery&&<button aria-pressed={category==="all"} className={category==="all"?"selected":""} onClick={()=>chooseCategory("all")}>全部</button>}{categories.map(c=><button key={c.id} aria-pressed={category===c.id} className={category===c.id?"selected":""} onClick={()=>chooseCategory(c.id)}>{c.label}</button>)}</nav>
   <div className="archive-main">
-   {active?<div className="archive-detail-heading"><button onClick={()=>setSelected(null)}><ChevronRight className="back-arrow" size={17}/>返回目录</button><h3>{active.title}</h3><small>{active.date}{!gallery&&" · "+active.chapters.length+" 段剧情"}</small>{badge(active)}</div>:<>
+   {active?<div className="archive-detail-heading"><button onClick={()=>setSelected(null)}><ChevronRight className="back-arrow" size={17}/>返回目录</button><h3>{active.title}</h3><small>{active.category==="personal"?active.operator||"干员密录":active.date}{!gallery&&" · "+active.chapters.length+" 段剧情"}</small>{badge(active)}</div>:<>
     {mobile?<><div className="archive-tools">
      {search}
      <button type="button" className="touch-filter-button" aria-expanded={filtersOpen} aria-controls="catalog-filters" onClick={()=>setFiltersOpen(open=>!open)}><SlidersHorizontal size={16}/>筛选</button>
@@ -61,11 +61,11 @@ export default function StoryArchive({mobile=false,gallery=false,groups,currentI
    {gallery&&active?<CgViewer key={active.id} title={active.title} images={illustrations[active.id]??[]}/>:<div className="archive-content" ref={listRef}>
     {active?active.chapters.map((c:any)=><button className={"chapter-row "+(c.id===currentId?"selected":"")} key={c.id} aria-current={c.id===currentId?"true":undefined} onClick={()=>onSelect(c)}><span>{c.code||"ST"}</span><div><b>{c.title}</b><small>{c.tag}</small></div><ChevronRight size={16}/></button>):buckets.map((bucket,i)=><section className="archive-bucket" key={bucket.label+i}>
      {bucket.label&&<h3 className="timeline-date">{bucket.label}</h3>}
-     <div className={category==="all"?"archive-grid timeline-grid":"archive-grid"}>{bucket.items.map((g:any)=>{
+     <div className={category==="all"||category==="personal"?"archive-grid timeline-grid":"archive-grid"}>{bucket.items.map((g:any)=>{
       const card=["main","side"].includes(category),current=g.id===focusGroupId||g.chapters.some((c:any)=>c.id===currentId);
       return <button key={g.id} className={card?"archive-card":"archive-group-row"} data-current={current?"true":undefined} onClick={()=>open(g)}>
        {card&&<div className={`archive-cover archive-cover-${g.category}`}><img src={coverFor(g)} alt="" loading="lazy" onError={e=>{e.currentTarget.style.display="none";e.currentTarget.parentElement?.classList.add("cover-unavailable");}}/><b className="archive-cover-fallback">{g.title}</b></div>}
-       <div className="archive-card-meta"><b>{g.operator?g.operator+" · ":""}{g.title}</b><small>{g.date||"日期待补"}</small>{badge(g)}</div>{!card&&<ChevronRight size={16}/>}
+       <div className="archive-card-meta"><b>{g.title}</b><small>{g.category==="personal"?g.operator||"干员密录":g.date||"日期待补"}</small>{badge(g)}</div>{!card&&<ChevronRight size={16}/>}
       </button>;
      })}</div>
     </section>)}
