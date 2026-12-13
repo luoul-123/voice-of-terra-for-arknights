@@ -11,6 +11,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'backend'))
 import server
+from speech_text import render_story
 try:
     import imageio_ffmpeg
     FFMPEG = imageio_ffmpeg.get_ffmpeg_exe()
@@ -60,7 +61,7 @@ def main():
             output.parent.mkdir(parents=True, exist_ok=True)
             for attempt in range(3):
                 try:
-                    wav = server.synthesize(voice['id'], line['text'], voice['published']['version'])
+                    wav = render_story(line['text'], lambda part: server.synthesize(voice['id'], part, voice['published']['version'], cache_wav=False))
                     break
                 except Exception as error:
                     print(f'RETRY {number}/{len(lines)} attempt {attempt + 1}: {error}', file=sys.stderr, flush=True)
@@ -86,14 +87,6 @@ def main():
                 break
     finally:
         server.stop_engine()
-        cache_dir = ROOT / '.voice-data/audio'
-        cleared = 0
-        if cache_dir.is_dir():
-            for cached in cache_dir.glob('*.wav'):
-                if cached.parent == cache_dir and not cached.is_symlink():
-                    cached.unlink(missing_ok=True)
-                    cleared += 1
-        print(f'Cleared {cleared} generated WAV cache files', flush=True)
         print(f'Section ready: {completed}/{len(lines)} MP3 files', flush=True)
     if failed:
         raise RuntimeError(f'{len(failed)} lines failed: ' + ', '.join(failed[:10]))

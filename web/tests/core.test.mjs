@@ -4,6 +4,15 @@ import fs from "node:fs";
 import {parseStory,nextIndex,resolveScene,attrs,imageUrl,videoUrl,resumeIndex,catalogFrom,timelineFrom,nextChapter,previousStep} from "../lib/story.mjs";
 import {portraitFrame,portraitUrl} from "../lib/portrait.mjs";
 import {DialogueAudio,resolveVoice} from "../lib/audio.mjs";
+import {parseReaderStory} from "../lib/story.mjs";
+test("reader expands tab markers without moving audio IDs or rewriting draft text",()=>{
+ const raw='[name="博士"]（轻声）你/t好\\t吗\t？ /test\n[Decision(options="去/t看看;等一等",values="1;2")]';
+ const parsed=parseReaderStory(raw,"story").steps;
+ assert.equal(parsed[0].text,"（轻声）你 好 吗 ？ /test");
+ assert.equal(parsed[1].choices[0].label,"去 看看");
+ assert.deepEqual(parsed.map(s=>s.id),["story:0","story:1"]);
+ assert.match(parseStory(raw,"story").steps[0].text,/你\/t好/);
+});
 test("stage geometry follows the artwork family across slots and expressions",()=>{
  const iris=portraitFrame("avg_338_iris_1#3$1","r");
  const bena=portraitFrame("avg_369_bena_1#9$1","l");

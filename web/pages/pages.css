@@ -153,3 +153,141 @@ input.progress-track::-moz-range-thumb{width:36px;height:40px;border:0;border-ra
 .cutscene-error { display: grid; justify-items: center; gap: 4px; font-size: 14px; }
 .cutscene-error button { text-decoration: underline; }
 .cutscene button:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
+
+/* Voice of Terra / radio dial. Keep decoration off the CG during playback. */
+.theater {
+ --signal: #e8fa62;
+ --signal-ink: #182018;
+ --signal-soft: #ddfc721a;
+ --signal-edge: #e8fa62;
+ --panel-grid: #acdece09;
+ --hatch: repeating-linear-gradient(115deg,currentColor 0 2px,transparent 2px 5px);
+}
+.theater[data-theme="light"] {
+ --signal-soft: #41603f18;
+ --signal-edge: #43613d;
+ --panel-grid: #25392608;
+}
+.theater .entry-overlay {
+ background: linear-gradient(90deg,#071314a8,transparent 77%);
+ gap: 4%;
+}
+.entry-overlay::before {
+ content:""; position:absolute; inset:0; pointer-events:none;
+ background-image:radial-gradient(#def5d741 .75px,transparent 1px);
+ background-size:15px 15px;
+ mask-image:linear-gradient(110deg,#0009,transparent 34%,transparent 62%,#000b);
+}
+.entry-overlay .entry-copy {position:relative; z-index:1; min-width:0; text-shadow:0 2px 14px #0006}
+.entry-copy .eyebrow,.drawer-head .eyebrow {
+ display:inline-flex; align-items:center; gap:10px;
+ font-family:Consolas,monospace; font-weight:600;
+}
+.entry-copy .eyebrow {color:#ecf2df}
+.entry-copy .eyebrow::before,.drawer-head .eyebrow::before {
+ content:""; width:22px; height:10px; background:var(--hatch); color:var(--signal-edge);
+}
+.entry-copy .eyebrow::before,.theater[data-theme] .entry-copy h1>span {color:var(--signal)}
+.entry-copy h1 {font-weight:600; line-height:1.3; letter-spacing:.065em}
+.entry-copy p {color:#e0e7e1}
+.theater[data-theme] .entry-actions .primary {
+ position:relative; overflow:hidden; border-radius:0;
+ clip-path:polygon(0 0,100% 0,100% calc(100% - 11px),calc(100% - 11px) 100%,0 100%);
+ background:var(--signal); color:var(--signal-ink); font-weight:700;
+ max-width:100%; white-space:nowrap; padding-right:32px;
+}
+.entry-actions .primary>span {
+ overflow:hidden; text-overflow:ellipsis; opacity:.82; font-weight:500;
+}
+.entry-actions .primary::after {
+ content:""; position:absolute; top:0; right:7px; bottom:0; width:9px;
+ background:var(--hatch); opacity:.26;
+}
+.entry-actions .primary::before {
+ content:""; position:absolute; inset:0; pointer-events:none;
+ background:linear-gradient(110deg,transparent 36%,#fff9,transparent 64%); transform:translateX(-110%);
+}
+.theater .entry-actions .text-button {color:#f3f5e9; text-shadow:0 1px 4px #0009}
+.chapter-dial {
+ position:relative; flex:none; width:min(30vw,48dvh,410px); aspect-ratio:1;
+ color:#eff8ec; text-align:center; pointer-events:none;
+ background:radial-gradient(closest-side,#08191270 40%,#0e211b40 90%,transparent 91%);
+ font-family:Consolas,monospace; text-shadow:0 1px 8px #000b;
+}
+.chapter-dial svg {position:absolute; inset:0; width:100%; height:100%; opacity:.85}
+.chapter-dial .dial-sweep,.chapter-dial .dial-wave {stroke:var(--signal); transform-origin:center}
+.chapter-dial strong,.chapter-dial span {
+ position:absolute; left:16%; width:68%; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+}
+.chapter-dial strong {bottom:62%; font-size:clamp(16px,2vw,30px); letter-spacing:.08em}
+.chapter-dial span {top:62%; font-size:clamp(12px,1vw,17px); letter-spacing:.15em}
+@media(max-width:800px){.chapter-dial{display:none}}
+
+/* Shared reading controls. Use inset marks so the layout and hit areas stay put. */
+.theater[data-theme] .top-labeled {color:var(--paper); border-radius:2px}
+.theater[data-theme] .top-labeled:is(.active,[aria-pressed="true"]),
+.theater[data-theme] .auto-button.active {
+ color:var(--signal-edge); background:var(--signal-soft); box-shadow:inset 0 -2px var(--signal-edge);
+}
+.chapter-heading .tag,.line-number,.archive-card-meta small {font-variant-numeric:tabular-nums}
+.chapter-heading .tag {border-radius:0; background:var(--signal-soft)}
+.theater .dialogue-shell {
+ border-radius:0; border-color:var(--line);
+ box-shadow:0 9px 32px #020d1029, inset 0 1px #ffffff08;
+}
+.dialogue-shell::before {width:64px; height:2px; background:var(--signal-edge)}
+.dialogue-shell::after {
+ content:""; position:absolute; bottom:0; right:0; width:22px; height:6px;
+ color:var(--signal-edge); background:var(--hatch); opacity:.65; pointer-events:none;
+}
+.dialogue-header .speaker-rule {background:var(--signal-edge); width:5px; transform:skewX(-15deg)}
+.dialogue-text .advance-glyph {color:var(--signal-edge)}
+.dialogue-bottom .line-number {font-family:Consolas,monospace; letter-spacing:.08em}
+.theater .drawer:not(.history-drawer) {
+ background-image:linear-gradient(var(--panel-grid) 1px,transparent 1px),linear-gradient(90deg,var(--panel-grid) 1px,transparent 1px);
+ background-size:38px 38px;
+}
+.drawer-head h2 {font-weight:600}
+.drawer-head .eyebrow {color:var(--signal-edge)}
+.archive-browser .archive-categories button,.archive-browser .archive-card,
+.archive-browser .archive-content,.archive-browser .search {border-radius:2px}
+.archive-browser .archive-categories button.selected {
+ box-shadow:inset 3px 0 var(--signal-edge); font-weight:600;
+}
+.archive-browser .archive-card[data-current="true"],.archive-browser .chapter-row[data-current="true"] {
+ outline:1px solid var(--signal-edge); outline-offset:-1px; background:var(--signal-soft);
+}
+.archive-browser .archive-content {scrollbar-color:var(--mint) transparent; scrollbar-width:thin}
+.theater .choice-panel>button {border-left:3px solid var(--signal-edge); border-radius:0}
+.theater :is(.topbar,.controlbar,.entry-actions,.drawer) button:focus-visible {
+ outline:2px solid var(--signal-edge); outline-offset:-3px;
+}
+.theater .entry-actions .primary:focus-visible {outline-color:var(--signal-ink)}
+@media(hover:hover) {
+ .theater[data-theme] .entry-actions .primary:hover {background:#f2ff91}
+ .theater[data-theme] .top-labeled:enabled:hover,.controlbar button:enabled:hover,
+ .archive-browser :is(.archive-group-row,.archive-card,.archive-categories button):hover {
+  background-color:var(--signal-soft); color:var(--signal-edge);
+ }
+ .archive-browser .archive-card:hover {border-color:var(--signal-edge)}
+}
+@media(prefers-reduced-motion:no-preference) {
+ .entry-copy {animation:terra-reveal .48s ease-out both}
+ .chapter-dial {animation:terra-reveal .6s .1s ease-out both}
+ .chapter-dial .dial-sweep {animation:terra-rotate 36s linear infinite}
+ .chapter-dial .dial-wave {animation:terra-signal 2.8s ease-in-out infinite}
+ .entry-actions .primary::before {animation:terra-scan .85s .35s ease-out both}
+ .dialogue-shell .speaker-rule {animation:terra-marker .4s ease-out}
+ .drawer .archive-main,.drawer .save-manager {animation:terra-reveal .22s ease-out}
+ .theater :is(.top-labeled,.controlbar button,.archive-card,.archive-group-row,.archive-categories button) {
+  transition:color .16s,background-color .16s,border-color .16s,box-shadow .16s;
+ }
+ .top-labeled svg,.entry-actions .text-button svg {transition:transform .18s ease-out}
+ .top-labeled:enabled:hover svg {transform:translateY(-2px)}
+ .entry-actions .text-button:hover svg {transform:translateX(4px)}
+}
+@keyframes terra-rotate {to{transform:rotate(360deg)}}
+@keyframes terra-signal {50%{transform:scaleY(.56);opacity:.72}}
+@keyframes terra-scan {to{transform:translateX(110%)}}
+@keyframes terra-marker {from{transform:scaleY(.1) skewX(-15deg)}}
+@keyframes terra-reveal {from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:none}}

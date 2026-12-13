@@ -183,3 +183,17 @@
   .controlbar .auto-button span:not(.play-label) { display: none; }
   .theater .dialogue-shell { bottom: 68px; }
 }
+
+/* In a short landscape viewport keep the launch and resume targets together. */
+@container reader-viewport (max-height:520px) {
+ .theater .entry-overlay {bottom:58px; gap:12px}
+ .entry-copy .eyebrow {letter-spacing:.14em}
+ .entry-copy .entry-actions .primary {min-height:42px; padding:8px 26px 8px 12px}
+ .entry-actions .primary>span {max-width:34cqw; margin-left:4px}
+ .entry-actions .text-button {min-height:40px}
+ .chapter-dial {display:none}
+ .theater .archive-browser .archive-categories button.selected {box-shadow:inset 0 -2px var(--signal-edge)}
+}
+@container reader-viewport (min-width:830px) and (min-height:360px) and (max-height:520px) {
+ .chapter-dial {display:block; width:min(25cqw,48cqh)}
+}

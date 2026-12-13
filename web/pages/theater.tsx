@@ -20,6 +20,19 @@ type Voice={id:string;speaker:string;version:string;aliases?:string[];kind?:stri
 type DocumentPictureInPictureApi={requestWindow:(options:{width:number;height:number;preferInitialWindowPlacement?:boolean;disallowReturnToOpener?:boolean})=>Promise<Window>};
 const FIRST:Chapter={id:"activities/act55side/level_act55side_st01",title:"复生的奇迹",code:"TL-ST-1",tag:"幕间"};
 const BG=MEDIA_ROOT+"backgrounds/bg_cher_1.png";
+
+function ChapterDial({chapter,title}:{chapter:Chapter;title:string}){
+ return <div className="chapter-dial" aria-hidden="true">
+  <svg viewBox="0 0 320 320" fill="none" stroke="currentColor">
+   <circle cx="160" cy="160" r="144" opacity=".28"/>
+   <circle cx="160" cy="160" r="136" pathLength="180" strokeDasharray=".2 .8" strokeWidth="5" opacity=".56"/>
+   <circle className="dial-sweep" cx="160" cy="160" r="144" pathLength="100" strokeDasharray="13 3 1 30 2 51" strokeWidth="2"/>
+   <path d="M160 6v26m0 256v26M6 160h26m256 0h26M46 51h10m-5-5v10m213 213h10m-5-5v10"/>
+   <path className="dial-wave" d="M56 160h42l4-6 4 14 5-21 4 19 5-12 6 6h9l4-9 4 17 5-32 5 44 6-52 5 62 5-46 5 24 4-12 4 4h12l5-7 5 15 5-23 6 19 5-4h44"/>
+  </svg>
+  <strong>{chapter.code}</strong><span>{title}</span>
+ </div>;
+}
 function IconButton({label,onClick,active=false,children}:any){return <button className={"icon-button "+(active?"active":"")} title={label} aria-label={label} onClick={onClick}>{children}</button>;}
 // Some expression PNGs contain only the face. Compare with the canvas for
 // the same pose before choosing an image to place on the stage.
@@ -216,7 +229,18 @@ export default function Theater({mobile=false}:{mobile?:boolean}={}){
   <aside className="scene-meta"><span className="tiny-cross">+</span><span>RHODES ISLAND</span><div/><span>STORY ARCHIVE / {chapter.code}</span></aside>
   {loading&&<div className="center-card loading"><LoaderCircle className="spin" size={27}/><h2>正在打开泰拉的故事</h2><p>加载章节与演出资源</p></div>}
   {error&&<div className="center-card"><h2>这一页暂时没有打开</h2><p>{error}</p><button className="primary" onClick={()=>loadChapter(chapter)}><RefreshCw size={16}/>重新加载</button><button onClick={()=>openDrawer("chapters")}>选择其他章节</button></div>}
-  {!loading&&!error&&!started&&<div className="entry-overlay"><div className="entry-copy"><span className="eyebrow">ARKNIGHTS · VOICED STORY THEATER</span><h1>让故事，<br/>有声而至<span>。</span></h1><p>{isVoicedChapter(chapter.id)?"本章节支持有声阅读，点击「随身听」即可收听。":"本章节的有声内容仍在持续更新，先来读读这段故事吧。"}</p><div className="entry-actions"><button className="primary" onClick={()=>setStarted(true)}><Play size={17} fill="currentColor"/>进入剧情<span>{chapter.code} / {chapter.title}</span></button>{saved&&<button className="text-button" onClick={()=>loadChapter(saved.chapter,saved).then(()=>setStarted(true))}>继续上次阅读 <ChevronRight size={15}/></button>}</div></div><div className="entry-number">{chapter.code.split("-")[0]||"TERRA"}<span>{catalog.find(g=>g.chapters.some(c=>c.id===chapter.id))?.title||chapter.title}</span></div></div>}
+  {!loading&&!error&&!started&&<div className="entry-overlay" key={chapter.id}>
+   <div className="entry-copy">
+    <span className="eyebrow">ARKNIGHTS · VOICED STORY THEATER</span>
+    <h1>让故事，<br/>有声而至<span>。</span></h1>
+    <p>{isVoicedChapter(chapter.id)?"本章节支持有声阅读，点击「随身听」即可收听。":"本章节的有声内容仍在持续更新，先来读读这段故事吧。"}</p>
+    <div className="entry-actions">
+     <button className="primary" onClick={()=>setStarted(true)}><Play size={17} fill="currentColor"/>进入剧情<span>{chapter.code} / {chapter.title}</span></button>
+     {saved&&<button className="text-button" onClick={()=>loadChapter(saved.chapter,saved).then(()=>setStarted(true))}>继续上次阅读 <ChevronRight size={15}/></button>}
+    </div>
+   </div>
+   <ChapterDial chapter={chapter} title={catalog.find(g=>g.chapters.some(c=>c.id===chapter.id))?.title||chapter.title}/>
+  </div>}
   {cutscene&&<Cutscene key={step.id} src={step.video} paused={Boolean(drawer)} onContinue={()=>move()}/>}
   {started&&step?.type==="choice"&&!ended&&<div className="choice-panel"><span className="eyebrow">博士，你的选择{(auto||listening)&&` · ${choiceCountdown} 秒后默认选择第一项`}</span>{step.choices?.map((c,i)=><button key={c.value+i} onClick={()=>move(c.value)}><span>0{i+1}</span>{c.label}<ChevronRight size={17}/></button>)}</div>}
   {ended&&<div className="center-card chapter-complete"><span className="eyebrow">TO BE CONTINUED</span><h2>本段故事已读完</h2>{nextInStory?<><p><strong className="countdown">{sectionCountdown}</strong> 秒后继续：{nextInStory.code} · {nextInStory.title}</p><button className="primary" onClick={continueSection}>立即继续 <ChevronRight size={17}/></button></>:<p>这一系列暂时读完了，去探索其他故事吧。</p>}<button onClick={()=>openDrawer("chapters")}>打开剧情档案</button></div>}

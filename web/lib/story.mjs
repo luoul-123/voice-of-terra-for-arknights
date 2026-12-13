@@ -57,6 +57,20 @@ export function parseStory(raw,id="chapter"){
  return {id,steps,warnings:[...unsupported]};
 }
 export function clean(text){return text.replace(/<[^>]+>/g,"").replace(/\{@nickname\}/g,"博士").replace(/\\n/g,"\n").trim();}
+
+// Studio compares original text when publishing. Only the reader expands spacing.
+export function parseReaderStory(raw,id){
+ const story=parseStory(raw,id);
+ const spacing=value=>value.replace(/(?:\t|[\\/]t(?![a-zA-Z]))+/g," ");
+ for(const step of story.steps){
+  if(step.type==="line"){
+   step.text=spacing(step.text);
+   step.speaker=spacing(step.speaker);
+  }
+  if(step.type==="choice")for(const option of step.choices)option.label=spacing(option.label);
+ }
+ return story;
+}
 export function choiceForStep(step,choice){
  const route=step?.route;
  return route?.length&&!route.includes(choice)?route[0]:choice;
