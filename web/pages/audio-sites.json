@@ -466,7 +466,9 @@
     "obt/main/level_st_17-03": "https://luoul-123.github.io/vot-audio-20260501/",
     "obt/main/level_st_17-04": "https://luoul-123.github.io/vot-audio-20260501/",
     "obt/main/level_spst_17-01": "https://luoul-123.github.io/vot-audio-20260501/",
-    "activities/act16d5/level_act16d5_st01": "https://luoul-123.github.io/vot-audio-20210205/"
+    "activities/act16d5/level_act16d5_st01": "https://luoul-123.github.io/vot-audio-20210205/",
+    "activities/act16d5/level_act16d5_01_beg": "https://luoul-123.github.io/vot-audio-20210205/",
+    "activities/act16d5/level_act16d5_01_end": "https://luoul-123.github.io/vot-audio-20210205/"
   },
   "prefixes": {
     "activities/act55side/": "https://luoul-123.github.io/vot-audio-20261101/",

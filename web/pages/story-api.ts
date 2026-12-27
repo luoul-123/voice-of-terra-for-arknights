@@ -1,11 +1,13 @@
+import voicedChapters from "./voiced-chapters.json";
 import catalog from "./catalog.json";
 import {parseReaderStory} from "../lib/story.mjs";
 
 export const CATALOG=catalog;
 const LOCAL_CHAPTERS=new Map(catalog.filter(group=>/^main_[0-8]$/.test(group.id))
   .flatMap(group=>group.chapters.map(chapter=>[chapter.id,group.id] as const)));
-// Only WR-ST-1 ships with local text. Other episodes still use the public sources.
-LOCAL_CHAPTERS.set("activities/act16d5/level_act16d5_st01","act16d5");
+for(const id of voicedChapters){
+  if(id.startsWith("activities/act16d5/"))LOCAL_CHAPTERS.set(id,"act16d5");
+}
 const SOURCES=[
   "https://cdn.jsdelivr.net/gh/ArknightsAssets/ArknightsGamedata@master/cn/gamedata/story/",
   "https://raw.githubusercontent.com/ArknightsAssets/ArknightsGamedata/master/cn/gamedata/story/",
