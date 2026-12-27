@@ -59,6 +59,53 @@ test("seeking to the last TL-ST-4 line still leads to the ending video",()=>{
  for(const choice of [null,"1","2"])assert.equal(nextIndex(steps,video-1,choice),video);
  assert.equal(nextIndex(steps,video,null),-1);
 });
+test("7-7 listening skips the empty speaker line but keeps the pause, scene and saved IDs",()=>{
+ const id="obt/main/level_st_07-02";
+ const raw=fs.readFileSync(new URL("../pages/public/story/main_7/level_st_07-02.txt",import.meta.url),"utf8");
+ const {steps}=parseReaderStory(raw,id);
+ const listening={skipEmptyLines:true};
+ assert.equal(nextIndex(steps,0,null),1);
+ assert.equal(steps[1].text,"");
+ assert.equal(resumeIndex(steps,{stepId:id+":1"}),1);
+ const next=nextIndex(steps,0,null,listening);
+ assert.equal(next,2);
+ assert.equal(nextIndex(steps,1,null,listening),next);
+ assert.equal(steps[next].id,id+":2");
+ assert.equal(steps[next].text,"……");
+ assert.equal(nextIndex(steps,next,null,listening),3);
+ const scene=resolveScene(steps,next);
+ assert.match(scene.background,/bg_lungmen_o\.png$/);
+ assert.equal(scene.actors[0].key,"char_2006_weiywfmzuki_1");
+});
+test("7-5 listening keeps the decision and skips the empty line after every answer",()=>{
+ const id="obt/main/level_main_07-04_end";
+ const raw=fs.readFileSync(new URL("../pages/public/story/main_7/level_main_07-04_end.txt",import.meta.url),"utf8");
+ const {steps}=parseReaderStory(raw,id);
+ const listening={skipEmptyLines:true};
+ const decision=nextIndex(steps,16,"1",listening);
+ assert.equal(decision,17);
+ assert.equal(steps[decision].choices.length,3);
+ for(const {value} of steps[decision].choices){
+  assert.equal(nextIndex(steps,decision,value),18);
+  const next=nextIndex(steps,decision,value,listening);
+  assert.equal(steps[next].id,id+":19");
+  assert.equal(steps[next].speaker,"凯尔希");
+ }
+});
+test("listening respects branches, video and chapter end across consecutive blank lines",()=>{
+ const {steps}=parseReaderStory([
+  '[Decision(options="A;B",values="1;2")]',
+  '[Predicate(references="1")]','[name="甲"]','[name="甲"] /t',
+  '[Predicate(references="2")]','[name="乙"] B',
+  '[Predicate(references="1;2")]','[Video(res="video/02.mp4")]','[name="甲"]'
+ ].join("\n"));
+ const listening={skipEmptyLines:true};
+ assert.equal(nextIndex(steps,0,"1",listening),4);
+ assert.equal(steps[4].type,"video");
+ assert.equal(nextIndex(steps,0,"2",listening),3);
+ assert.equal(nextIndex(steps,4,"1",listening),-1);
+ assert.equal(nextIndex(steps,4,"1"),5);
+});
 test("branch text and media follow selected option, including merged scene",()=>{
  const {steps}=parseStory('[Background(image="start")]\n[Decision(options="A;B",values="1;2")]\n[Predicate(references="1")]\n[Background(image="left")]\n[name="甲"] A\n[Predicate(references="2")]\n[Background(image="right")]\n[name="乙"] B\n[Predicate(references="1;2")]\n[name="丙"] C');
  assert.equal(nextIndex(steps,0,"1"),1);assert.equal(nextIndex(steps,1,"1"),3);
