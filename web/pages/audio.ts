@@ -1,4 +1,4 @@
-import {DialogueAudio} from "../lib/audio.mjs";
+import {DialogueAudio,type DialogueLine,type DialogueVoice} from "../lib/audio.mjs";
 import manifest from "./audio-manifest.json";
 import audioSites from "./audio-sites.json";
 import audioRevisions from "./audio-revisions.json";
@@ -23,19 +23,15 @@ export function isVoicedChapter(id:string){
   return Boolean(available[id]?.length||(id.startsWith("activities/act55side/")&&available[slug]?.length));
 }
 export class StaticDialogueAudio extends DialogueAudio{
-  // Repeated dialogue can have a different recording at each step.
-  key(line:any,voice:any){return JSON.stringify([line.id,voice?.id,voice?.version]);}
-  async load(line:any,voice:any,signal:AbortSignal){
-    const key=this.key(line,voice);
-    const cached=this.cache.get(key);
-    if(cached)return cached;
-    const url=staticAudioPath(line.id);
+  key(line:DialogueLine,voice:DialogueVoice){
+    const url=line.id&&staticAudioPath(line.id);
     if(!url||voice?.id!==KALTSIT.id)throw Error("这一句暂无配音");
-    const response=await fetch(url,{signal});
+    return url;
+  }
+  protected async fetchBlob(url:string,signal:AbortSignal){
+    // The browser may still have a failed HTTP response or undecodable bytes.
+    const response=await this.fetcher(url,{signal,cache:this.needsReload(url)?"reload":"default"});
     if(!response.ok)throw Error("音频暂时无法加载");
-    const objectUrl=URL.createObjectURL(await response.blob());
-    this.cache.set(key,objectUrl);
-    if(this.cache.size>24){const first=this.cache.keys().next().value;if(first!==undefined&&first!==key){URL.revokeObjectURL(this.cache.get(first)!);this.cache.delete(first);}}
-    return objectUrl;
+    return response.blob();
   }
 }

@@ -14,20 +14,39 @@ export function attrs(source=""){
 function normalizeSlot(slot){return {left:"l",right:"r",middle:"m",center:"m"}[slot]||slot;}
 export function imageUrl(kind,name){
  if(!name || !/^[a-zA-Z0-9_#$-]+$/.test(name))return null;
- if(kind==="character")return globalThis.__terraPortraitUrl?.(name) || "/api/media?kind=portrait&name="+encodeURIComponent(name);
+ if(kind==="character"){
+  const hook=globalThis.__terraPortraitUrl;
+  return typeof hook==="function"?hook(name):"/api/media?kind=portrait&name="+encodeURIComponent(name);
+ }
  const base=name.split("#")[0];
  // Background and CG identifiers refer to standalone images.
  return MEDIA_ROOT+(kind==="character"?"characters/"+base+"/"+base+".png":(kind==="cg"?"images/":"backgrounds/")+base.toLowerCase()+".png");
 }
-export function parseStory(raw,id="chapter"){
- const steps=[]; let state={background:null,cg:null,actors:[],focus:0}; let route=null; let n=0; let videoIndex=0; let pending=[]; const unsupported=new Set();
+export function parseStory(raw,id){return parseScript(raw,id,false);}
+export function parseReaderStory(raw,id){return parseScript(raw,id,true);}
+
+function parseScript(raw,id="chapter",reader){
+ const steps=[]; let state={background:null,cg:null,actors:[],focus:0}; let route=null; let n=0; let videoIndex=0; let multilineIndex=0; let pending=[]; const unsupported=new Set();
+ // Studio compares original text when publishing. Only the reader expands spacing.
+ const spacing=value=>reader?value.replace(/(?:\t|[\\/]t(?![a-zA-Z]))+/g," "):value;
+ function addLine(speaker,source,multiline=false){
+  const text=clean(spacing(source));
+  if(multiline&&!text)return;
+  const stepId=multiline?id+":multiline:"+multilineIndex++:id+":"+n++;
+  steps.push({id:stepId,type:"line",speaker:nickname(spacing(speaker)),text,route,scene:structuredClone(state),events:pending.splice(0)});
+ }
  for(const original of raw.replace(/^\uFEFF/,"").split(/\r?\n/)){
   const line=original.trim(); if(!line||line.startsWith("//"))continue;
   const cmd=/^\[([\w]+)(?:\((.*)\))?\]\s*(.*)$/.exec(line);
   const named=/^\[name\s*=\s*["']([^"']*)["']\]\s*(.*)$/.exec(line);
-  if(named){steps.push({id:id+":"+n++,type:"line",speaker:named[1],text:clean(named[2]),route,scene:structuredClone(state),events:pending.splice(0)});continue;}
+  if(named){addLine(named[1],named[2]);continue;}
   if(cmd){
    const name=cmd[1].toLowerCase(), a=attrs(cmd[2]),tail=cmd[3];
+   // A stray space in act53side separates the expression from its pose.
+   // Only normalize parsed actor fields, never the adjacent dialogue.
+   if(reader&&(name==="character"||name==="charslot")){
+    for(const key of ["name","name2"])if(a[key])a[key]=a[key].replace(/^(avg_\w+#\w+)[ \t]+(?=\$\w+$)/i,"$1");
+   }
    if(["background","image","character","charslot","playmusic","stopmusic","musicvolume"].includes(name))pending.push({name,a,route:route?[...route]:null});
    if(name==="background")state={...state,background:imageUrl("background",a.image),cg:null};
    else if(name==="image")state={...state,cg:imageUrl("cg",a.image)};
@@ -40,36 +59,32 @@ export function parseStory(raw,id="chapter"){
      if(a.name)actors[slot]={key:a.name,url:imageUrl("character",a.name)};
      state={...state,actors:actors.filter(Boolean),focus:normalizeSlot(a.focus)==="r"?1:0};
     }
+   }else if(name==="multiline"){
+    // Each fragment can have its own expression, actions and route. Empty markers consume nothing.
+    if(reader)addLine(a.name||"旁白",a.text||tail,true);
    }else if(name==="video"){
     // Dialogue and decision IDs are already used by published audio and saves.
     steps.push({id:id+":video:"+videoIndex++,type:"video",video:videoUrl(a.res),route,scene:structuredClone(state),events:pending.splice(0)});
    }else if(name==="decision"){
     const labels=(a.options||"").split(";"),values=(a.values||"").split(";");
-    steps.push({id:id+":"+n++,type:"choice",choices:labels.map((label,i)=>({label:clean(label),value:values[i]||String(i+1)})),route,scene:structuredClone(state),events:pending.splice(0)});
+    steps.push({id:id+":"+n++,type:"choice",choices:labels.map((label,i)=>({label:clean(spacing(label)),value:values[i]||String(i+1)})),route,scene:structuredClone(state),events:pending.splice(0)});
    }else if(name==="predicate")route=a.references ? a.references.split(";") : null;
    else if(name==="subtitle"||name==="sticker"){
-    if(a.text||tail)steps.push({id:id+":"+n++,type:"line",speaker:"",text:clean(a.text||tail),route,scene:structuredClone(state),events:pending.splice(0)});
-   }else if(!["delay","blocker","playmusic","stopmusic","playsound","playvoice","cameraeffect","camerashake","dialog","dialogue","multiline","animtext","backgroundtween","imagetween","characteraction","charslot","animator","curtain","soundvolume","musicvolume","startb","endb"].includes(name))unsupported.add(name);
+    if(a.text||tail)addLine("",a.text||tail);
+   }else if(!["delay","blocker","playmusic","stopmusic","playsound","playvoice","cameraeffect","camerashake","dialog","dialogue","animtext","backgroundtween","imagetween","characteraction","charslot","animator","curtain","soundvolume","musicvolume","startb","endb"].includes(name))unsupported.add(name);
    continue;
   }
-  if(!line.startsWith("["))steps.push({id:id+":"+n++,type:"line",speaker:"旁白",text:clean(line),route,scene:structuredClone(state),events:pending.splice(0)});
+  if(!line.startsWith("["))addLine("旁白",line);
  }
  return {id,steps,warnings:[...unsupported]};
 }
-export function clean(text){return text.replace(/<[^>]+>/g,"").replace(/\{@nickname\}/g,"博士").replace(/\\n/g,"\n").trim();}
-
-// Studio compares original text when publishing. Only the reader expands spacing.
-export function parseReaderStory(raw,id){
- const story=parseStory(raw,id);
- const spacing=value=>value.replace(/(?:\t|[\\/]t(?![a-zA-Z]))+/g," ");
- for(const step of story.steps){
-  if(step.type==="line"){
-   step.text=spacing(step.text);
-   step.speaker=spacing(step.speaker);
-  }
-  if(step.type==="choice")for(const option of step.choices)option.label=spacing(option.label);
- }
- return story;
+function nickname(text){
+ // Only collapse titles adjacent to a placeholder, never a deliberate “博士博士”.
+ return text.replace(/(?:博士[^\S\r\n]*)?\{@nickname\}(?:[^\S\r\n]*博士)?/gi,"博士");
+}
+export function clean(text){return nickname(text.replace(/<[^>]+>/g,"")).replace(/\\n/g,"\n").trim();}
+export function isMultilineStep(step){
+ return step?.type==="line"&&/:multiline:\d+$/.test(step.id);
 }
 export function choiceForStep(step,choice){
  const route=step?.route;
@@ -95,8 +110,8 @@ export function resumeIndex(steps,snapshot){
  if(!snapshot)return 0;
  const saved=steps.findIndex(step=>step.id===snapshot.stepId);
  if(saved>=0)return saved;
- // Older saves counted dialogue and choices only.
- const positions=steps.flatMap((step,i)=>step.type==="video"?[]:[i]);
+ // Index-only saves counted numbered dialogue and choices, including empty lines.
+ const positions=steps.flatMap((step,i)=>step.type==="video"||isMultilineStep(step)?[]:[i]);
  const index=Number.isInteger(snapshot.index)?snapshot.index:0;
  return positions[Math.max(0,Math.min(index,positions.length-1))]??0;
 }
@@ -115,6 +130,7 @@ export function catalogFrom(raw,metadata={}){
 }
 export function timelineFrom(groups){return groups.flatMap(g=>g.chapters.map(c=>({...c,groupSort:g.groupSort}))).sort((a,b)=>(a.releasedAt||Infinity)-(b.releasedAt||Infinity)||a.groupSort-b.groupSort||a.sort-b.sort);}
 
+function portraitBase(key){return key.split(/[#$]/)[0].toLowerCase();}
 export function resolveScene(steps,index,decisions={}){
  let state={background:null,cg:null,actors:[],focus:0,music:null,musicStopped:false,musicVolume:1},choice=null;
  const slots=new Map();
@@ -134,7 +150,14 @@ export function resolveScene(steps,index,decisions={}){
     else if(a.slot){
      const slot=normalizeSlot(a.slot);
      const previous=slots.get(slot);
-     if(Object.hasOwn(a,'name')){if(a.name)slots.set(slot,{...previous,key:a.name,url:imageUrl('character',a.name),slot});else slots.delete(slot);}
+     if(Object.hasOwn(a,'name')){
+      if(a.name){
+       const next={...previous,key:a.name,url:imageUrl('character',a.name),slot};
+       // Keep the slot transform, but a fade belongs to the outgoing portrait.
+       if(previous&&portraitBase(previous.key)!==portraitBase(a.name))delete next.opacity;
+       slots.set(slot,next);
+      }else slots.delete(slot);
+     }
      const actor=slots.get(slot);
      if(actor){
       if(a.ato!==undefined)actor.opacity=Number(a.ato);

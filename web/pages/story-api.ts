@@ -1,35 +1,10 @@
-import voicedChapters from "./voiced-chapters.json";
 import catalog from "./catalog.json";
-import {parseReaderStory} from "../lib/story.mjs";
+import {loadPageStory} from "./story-resources.mjs";
 
+declare const __PAGES_STORIES__:Record<string,[path:string,version:string]>;
+// Catalog-only consumers can import this module outside the Pages Vite build.
+const localStories=typeof __PAGES_STORIES__==="undefined"?{}:__PAGES_STORIES__;
 export const CATALOG=catalog;
-const LOCAL_CHAPTERS=new Map(catalog.filter(group=>/^main_[0-8]$/.test(group.id))
-  .flatMap(group=>group.chapters.map(chapter=>[chapter.id,group.id] as const)));
-for(const id of voicedChapters){
-  if(id.startsWith("activities/act16d5/"))LOCAL_CHAPTERS.set(id,"act16d5");
-}
-const SOURCES=[
-  "https://cdn.jsdelivr.net/gh/ArknightsAssets/ArknightsGamedata@master/cn/gamedata/story/",
-  "https://raw.githubusercontent.com/ArknightsAssets/ArknightsGamedata/master/cn/gamedata/story/",
-];
-export async function loadStory(id:string){
-  if(!/^[a-zA-Z0-9_/-]{1,180}$/.test(id)||id.includes("..")||id.startsWith("/"))throw Error("无效章节");
-  const localGroup=/^activities\/(act55side|act40side|act25side)\//.exec(id)?.[1]??LOCAL_CHAPTERS.get(id);
-  if(localGroup){
-    const source=localGroup==='act55side'?'sample/':`story/${localGroup}/`;
-    const response=await fetch(import.meta.env.BASE_URL+source+id.split('/').pop()+'.txt');
-    if(!response.ok)throw Error('剧情暂时无法加载');
-    return parseReaderStory(await response.text(),id);
-  }
-  for(const base of SOURCES){
-    try{
-      const response=await fetch(base+id+".txt",{signal:AbortSignal.timeout(15000)});
-      if(!response.ok)continue;
-      const raw=await response.text();
-      if(/^\s*</.test(raw))continue;
-      const data=parseReaderStory(raw,id);
-      if(data.steps.length)return data;
-    }catch{}
-  }
-  throw Error("剧情源暂时无法连接，请稍后重试");
+export function loadStory(id:string){
+  return loadPageStory(id,localStories,import.meta.env?.BASE_URL??"/");
 }
