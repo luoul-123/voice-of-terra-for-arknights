@@ -101,7 +101,7 @@ export function resumeIndex(steps,snapshot){
  return positions[Math.max(0,Math.min(index,positions.length-1))]??0;
 }
 export const CATEGORIES=[{id:"main",label:"主线"},{id:"side",label:"SideStory"},{id:"collection",label:"故事集"},{id:"personal",label:"干员密录"},{id:"other",label:"其他"}];
-// Early entries use archive-launch timestamps; first-release corrections are sourced in docs/catalog-sources.md.
+// Some early entries use archive-launch timestamps. Prefer the original release dates for sorting.
 const EARLY_MAIN={main_0:"2019-04-30T10:00:00+08:00",main_1:"2019-04-30T10:00:00+08:00",main_2:"2019-04-30T10:00:00+08:00",main_3:"2019-04-30T10:00:00+08:00",main_4:"2019-04-30T10:00:00+08:00",main_5:"2019-07-09T16:00:00+08:00",main_6:"2019-12-24T16:00:00+08:00",main_7:"2020-05-01T16:00:00+08:00"};
 export function releaseDate(timestamp){return timestamp>0?new Date(timestamp*1000+8*3600000).toISOString().slice(0,10):"日期待补";}
 export function catalogFrom(raw,metadata={}){

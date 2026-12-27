@@ -29,4 +29,4 @@ npm run build:pages
 
 逐节发布脚本是 `scripts/publish-audio-sections.py`。它读取 `work/pages-lines-故事组ID.json`，从 `work/分站名/` 的独立 Git 检出中续传。`scripts/generate-pages-audio.py` 跳过已经生成的 MP3，并在完成一节后清理临时 WAV 缓存。首次在新电脑维护时，要先恢复凯尔希模型、准备 GPT-SoVITS 环境、检出音频仓库；用 `python scripts/fetch-pages-story.py main_8` 等命令缓存剧情文本，再用 `node scripts/export-pages-lines.mjs main_8` 导出台词清单。主线 0～8 章的分站配置由 `node scripts/configure-main-audio.mjs` 生成。读者无需这些文件。
 
-模型、生成缓存、令牌和工作目录均不提交到主仓库。音色来源见 [凯尔希音色说明](docs/default-voices.md)，素材来源见 [媒体说明](docs/media-sources.md)。
+模型、生成缓存、令牌和工作目录均不提交到主仓库。素材来源与许可见 [项目 README](../README.md#来源与许可)。
