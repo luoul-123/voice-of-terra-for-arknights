@@ -75,11 +75,20 @@ export function choiceForStep(step,choice){
  const route=step?.route;
  return route?.length&&!route.includes(choice)?route[0]:choice;
 }
-export function nextIndex(steps,from,choice){
+export function isEmptyLine(step){
+ return step.type==="line"&&!step.text?.trim();
+}
+export function nextIndex(steps,from,choice,{skipEmptyLines=false}={}){
  // A seek or an older save can land on a line without its branch selected.
  // At a choice step, the supplied value is the answer for the next branch.
  if(steps[from]?.type!=="choice")choice=choiceForStep(steps[from],choice);
- for(let i=from+1;i<steps.length;i++)if(!steps[i].route || steps[i].route.includes(choice))return i;
+ for(let i=from+1;i<steps.length;i++){
+  const step=steps[i];
+  if(step.route&&!step.route.includes(choice))continue;
+  // Keep empty steps in the script for scene events, published audio IDs and saves.
+  if(skipEmptyLines&&isEmptyLine(step))continue;
+  return i;
+ }
  return -1;
 }
 export function resumeIndex(steps,snapshot){

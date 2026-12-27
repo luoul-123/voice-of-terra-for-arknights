@@ -9,7 +9,7 @@ import DesktopPet from "./desktop-pet";
 import VisitCounter from "./visit-counter";
 import {StaticDialogueAudio,KALTSIT,staticAudioPath,isVoicedChapter} from "./audio";
 import {CATALOG,loadStory} from "./story-api";
-import {nextIndex,nextChapter,resolveScene,MEDIA_ROOT,resumeIndex,choiceForStep} from "../lib/story.mjs";
+import {nextIndex,nextChapter,resolveScene,MEDIA_ROOT,resumeIndex,choiceForStep,isEmptyLine} from "../lib/story.mjs";
 import {portraitFrame} from "../lib/portrait.mjs";
 type Scene={background:string|null;cg:string|null;actors:{key:string;url:string}[];focus:number};
 type Step={id:string;type:string;text?:string;speaker?:string;video?:string|null;route:string[]|null;choices?:{label:string;value:string}[];scene:Scene};
@@ -116,24 +116,40 @@ export default function Theater({mobile=false}:{mobile?:boolean}={}){
  useEffect(()=>{if(!step||loading||!started)return;const data={chapter,index,stepId:step?.id,choice,decisions,time:Date.now()};localStorage.setItem("zhousheng-progress",JSON.stringify(data));},[chapter,index,choice,decisions,step,loading,started]);
  useEffect(()=>{player.current?.setOptions({volume,rate});},[volume,rate]);
  const voiceFor=useCallback((line:Step)=>staticAudioPath(line.id)?readerVoice:null,[]);
+ const nextStepIndex=useCallback((route:string|null)=>
+  nextIndex(steps,index,route,{skipEmptyLines:listeningRef.current}),[steps,index]);
  const playCurrent=useCallback(()=>{
   if(!step||step.type!=="line"||ended)return;
   player.current?.stop();window.speechSynthesis?.cancel();setVoiceError("");
   if(!started||muted){setVoiceStatus("silent");return;}
+  // Seeking, restoring a save or enabling listening can land directly on a blank line.
+  // It has no audio to fire onEnd, so advance through the usual branch-aware path.
+  if(listeningRef.current&&isEmptyLine(step)){moveRef.current();return;}
   const voice=voiceFor(step);
-  if(voice){const playback=player.current.play(step,voice,{onEnd:()=>{if(listeningRef.current)moveRef.current();}});const ni=nextIndex(steps,index,choice);if(ni>=0&&steps[ni].type==="line"){const nv=voiceFor(steps[ni]);if(nv){const active=player.current,generation=active.generation;playback.then(()=>setTimeout(()=>{if(active===player.current&&active.generation===generation&&active.current&&!active.paused)active.prefetch(steps[ni],nv);},800));}}return;}
+  if(voice){
+   const playback=player.current.play(step,voice,{onEnd:()=>{if(listeningRef.current)moveRef.current();}});
+   const next=steps[nextStepIndex(choice)];
+   const nextVoice=next?.type==="line"?voiceFor(next):null;
+   if(nextVoice){
+    const active=player.current,generation=active.generation;
+    playback.then(()=>setTimeout(()=>{
+     if(active===player.current&&active.generation===generation&&active.current&&!active.paused)active.prefetch(next,nextVoice);
+    },800));
+   }
+   return;
+  }
   setVoiceStatus("unavailable");
- },[step,started,muted,voiceFor,steps,index,choice,ended]);
+ },[step,started,muted,voiceFor,steps,nextStepIndex,choice,ended]);
  useEffect(()=>{playCurrent();return()=>{player.current?.stop();window.speechSynthesis?.cancel();};},[playCurrent]);
  const move=useCallback((selected?:string)=>{
   if(!step)return;if(step.type==="choice"&&!selected)return;
   player.current?.stop();window.speechSynthesis?.cancel();
   if(selected)setDecisions(d=>({...d,[step.id]:selected}));
-  const route=selected??choiceForStep(step,choice);const next=nextIndex(steps,index,route);
+  const route=selected??choiceForStep(step,choice);const next=nextStepIndex(route);
   setHistory(h=>[...h,{index,step,choice}].slice(-200));
   if(next<0){setEnded(true);setVoiceStatus("ended");return;}
   setChoice(route);setIndex(next);
- },[step,choice,index,steps]);
+ },[step,choice,index,nextStepIndex]);
  moveRef.current=()=>move();
  useEffect(()=>{if(!ended||drawer)return;const group=catalog.find(g=>g.chapters.some(c=>c.id===chapter.id));const next=group?.chapters[group.chapters.findIndex(c=>c.id===chapter.id)+1];if(!next)return;let deadline=Date.now()+3000;setSectionCountdown(3);const reset=()=>{deadline=Date.now()+3000;setSectionCountdown(3);};const timer=window.setInterval(()=>{const remaining=Math.max(0,Math.ceil((deadline-Date.now())/1000));setSectionCountdown(remaining);if(!remaining){clearInterval(timer);void loadChapter(next).then(()=>setStarted(true));}},100);window.addEventListener("pointerdown",reset);window.addEventListener("keydown",reset);return()=>{clearInterval(timer);window.removeEventListener("pointerdown",reset);window.removeEventListener("keydown",reset);};},[ended,drawer,catalog,chapter.id,loadChapter]);
  useEffect(()=>{if(step?.type!=="choice"||(!auto&&!listening)||!started||drawer||ended)return;const deadline=Date.now()+3000;setChoiceCountdown(3);const timer=window.setInterval(()=>{const remaining=Math.max(0,Math.ceil((deadline-Date.now())/1000));if(remaining)setChoiceCountdown(remaining);else{clearInterval(timer);move(step.choices?.[0]?.value);}},100);return()=>clearInterval(timer);},[step,auto,listening,started,drawer,ended,move]);
