@@ -23,6 +23,8 @@ export function isVoicedChapter(id:string){
   return Boolean(available[id]?.length||(id.startsWith("activities/act55side/")&&available[slug]?.length));
 }
 export class StaticDialogueAudio extends DialogueAudio{
+  // Repeated dialogue can have a different recording at each step.
+  key(line:any,voice:any){return JSON.stringify([line.id,voice?.id,voice?.version]);}
   async load(line:any,voice:any,signal:AbortSignal){
     const key=this.key(line,voice);
     const cached=this.cache.get(key);

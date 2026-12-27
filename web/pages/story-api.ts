@@ -2,15 +2,17 @@ import catalog from "./catalog.json";
 import {parseReaderStory} from "../lib/story.mjs";
 
 export const CATALOG=catalog;
-const LOCAL_MAIN_CHAPTERS=new Map(catalog.filter(group=>/^main_[0-8]$/.test(group.id))
+const LOCAL_CHAPTERS=new Map(catalog.filter(group=>/^main_[0-8]$/.test(group.id))
   .flatMap(group=>group.chapters.map(chapter=>[chapter.id,group.id] as const)));
+// Only WR-ST-1 ships with local text. Other episodes still use the public sources.
+LOCAL_CHAPTERS.set("activities/act16d5/level_act16d5_st01","act16d5");
 const SOURCES=[
   "https://cdn.jsdelivr.net/gh/ArknightsAssets/ArknightsGamedata@master/cn/gamedata/story/",
   "https://raw.githubusercontent.com/ArknightsAssets/ArknightsGamedata/master/cn/gamedata/story/",
 ];
 export async function loadStory(id:string){
   if(!/^[a-zA-Z0-9_/-]{1,180}$/.test(id)||id.includes("..")||id.startsWith("/"))throw Error("无效章节");
-  const localGroup=/^activities\/(act55side|act40side|act25side)\//.exec(id)?.[1]??LOCAL_MAIN_CHAPTERS.get(id);
+  const localGroup=/^activities\/(act55side|act40side|act25side)\//.exec(id)?.[1]??LOCAL_CHAPTERS.get(id);
   if(localGroup){
     const source=localGroup==='act55side'?'sample/':`story/${localGroup}/`;
     const response=await fetch(import.meta.env.BASE_URL+source+id.split('/').pop()+'.txt');

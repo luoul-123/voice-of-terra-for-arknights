@@ -36,6 +36,7 @@ export default function StoryArchive({mobile=false,gallery=false,groups,currentI
  const reset=()=>{setSelected(null);savedScroll.current=0;if(listRef.current)listRef.current.scrollTop=0;};
  const chooseCategory=(id:string)=>{reset();setFiltersOpen(false);setCategory(id);setYear("all");};
  const hasVoice=(g:any)=>g.chapters.some((c:any)=>isVoicedChapter(c.id));
+ const partialVoice=active&&!gallery&&hasVoice(active)&&active.chapters.some((c:any)=>!isVoicedChapter(c.id));
  const badge=(g:any)=>gallery?<small className="cg-count">{illustrations[g.id]?.length??0} 张 CG</small>:hasVoice(g)&&<span className="archive-voiced-badge"><Headphones size={12}/>有声</span>;
  const open=(g:any)=>{setFiltersOpen(false);savedScroll.current=listRef.current?.scrollTop||0;setSelected(g.id);};
  const categories=gallery?archiveCategories.filter(c=>c.id==="main"||c.id==="side"):archiveCategories;
@@ -59,7 +60,7 @@ export default function StoryArchive({mobile=false,gallery=false,groups,currentI
     </div></>:<>{timeline}{search}{filters}</>}
    </>}
    {gallery&&active?<CgViewer key={active.id} title={active.title} images={illustrations[active.id]??[]}/>:<div className="archive-content" ref={listRef}>
-    {active?active.chapters.map((c:any)=><button className={"chapter-row "+(c.id===currentId?"selected":"")} key={c.id} aria-current={c.id===currentId?"true":undefined} onClick={()=>onSelect(c)}><span>{c.code||"ST"}</span><div><b>{c.title}</b><small>{c.tag}</small></div><ChevronRight size={16}/></button>):buckets.map((bucket,i)=><section className="archive-bucket" key={bucket.label+i}>
+    {active?active.chapters.map((c:any)=><button className={"chapter-row "+(c.id===currentId?"selected":"")} key={c.id} aria-current={c.id===currentId?"true":undefined} onClick={()=>onSelect(c)}><span>{c.code||"ST"}</span><div><b>{c.title}</b><small>{c.tag}{partialVoice&&isVoicedChapter(c.id)&&" · 有声"}</small></div><ChevronRight size={16}/></button>):buckets.map((bucket,i)=><section className="archive-bucket" key={bucket.label+i}>
      {bucket.label&&<h3 className="timeline-date">{bucket.label}</h3>}
      <div className={["all","personal","collection"].includes(category)?"archive-grid timeline-grid":"archive-grid"}>{bucket.items.map((g:any)=>{
       const card=["main","side"].includes(category),current=g.id===focusGroupId||g.chapters.some((c:any)=>c.id===currentId);

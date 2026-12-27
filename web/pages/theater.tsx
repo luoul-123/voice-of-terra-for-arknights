@@ -238,7 +238,7 @@ export default function Theater({mobile=false}:{mobile?:boolean}={}){
    <div className="entry-copy">
     <span className="eyebrow">ARKNIGHTS · VOICED STORY THEATER</span>
     <h1>让故事，<br/>有声而至<span>。</span></h1>
-    <p>{isVoicedChapter(chapter.id)?"本章节支持有声阅读，点击「随身听」即可收听。":"本章节的有声内容仍在持续更新，先来读读这段故事吧。"}</p>
+    <p>{isVoicedChapter(chapter.id)?"本章节为 AI 合成配音，点击「随身听」即可收听。":"本章节的有声内容仍在持续更新，先来读读这段故事吧。"}</p>
     <div className="entry-actions">
      <button className="primary" onClick={()=>setStarted(true)}><Play size={17} fill="currentColor"/>进入剧情<span>{chapter.code} / {chapter.title}</span></button>
      {saved&&<button className="text-button" onClick={()=>loadChapter(saved.chapter,saved).then(()=>setStarted(true))}>继续上次阅读 <ChevronRight size={15}/></button>}
