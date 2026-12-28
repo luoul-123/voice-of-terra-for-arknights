@@ -1,11 +1,12 @@
 import {useLayoutEffect,useRef,useState} from "react";
-import {Pause,Play,ExternalLink} from "lucide-react";
+import {Pause,Play,RefreshCw,ExternalLink} from "lucide-react";
 
 type DesktopPetProps={
   chapter:string;
   speaker:string;
   dialogue:string;
   status:string;
+  disabled?:boolean;
   rate:number;
   onToggle:()=>void;
   onRateChange:(rate:number)=>void;
@@ -95,10 +96,10 @@ function KaltsitChibi(){
   </picture>;
 }
 
-export default function DesktopPet({chapter,speaker,dialogue,status,rate,onToggle,onRateChange,onReturn}:DesktopPetProps){
+export default function DesktopPet({chapter,speaker,dialogue,status,disabled,rate,onToggle,onRateChange,onReturn}:DesktopPetProps){
   const [speedOpen,setSpeedOpen]=useState(false);
-  const paused=status==="paused";
-  const canToggle=!["choice","ended","silent"].includes(status);
+  const paused=status==="paused",retry=status==="error";
+  const action=retry?"重试配音":paused?"继续播放":"暂停播放";
   return <>
     <style>{styles}</style>
     <div id="pet-root" className="pet-shell" onKeyDown={e=>{if(e.key==="Escape")setSpeedOpen(false);}}>
@@ -113,7 +114,9 @@ export default function DesktopPet({chapter,speaker,dialogue,status,rate,onToggl
         </div>}
         <div className="pet-actions">
           <button className="pet-speed-button" type="button" onClick={()=>setSpeedOpen(value=>!value)} aria-expanded={speedOpen} aria-label={`播放速度 ${rate.toFixed(1)} 倍，选择速度`}>{rate.toFixed(1)}×</button>
-          <button className="pet-play" type="button" disabled={!canToggle} title={paused?"继续播放":"暂停播放"} onClick={()=>{setSpeedOpen(false);onToggle();}} aria-label={paused?"继续播放":"暂停播放"}>{paused?<Play size={16} fill="currentColor"/>:<Pause size={16} fill="currentColor"/>}</button>
+          <button className="pet-play" type="button" disabled={disabled} title={action} onClick={()=>{setSpeedOpen(false);onToggle();}} aria-label={action}>
+            {retry?<RefreshCw size={16}/>:paused?<Play size={16} fill="currentColor"/>:<Pause size={16} fill="currentColor"/>}
+          </button>
           <button className="pet-return" type="button" onClick={onReturn} title="回到网页" aria-label="回到网页"><ExternalLink size={16}/></button>
         </div>
       </div>

@@ -11,11 +11,13 @@ on:
       - 'web/app/globals.css'
       - 'web/lib/story.mjs'
       - 'web/lib/audio.mjs'
+      - 'web/lib/portrait.mjs'
       - 'web/backend/media-index/**'
       - 'web/vite.pages.config.ts'
       - 'web/package.json'
       - 'web/package-lock.json'
       - 'web/scripts/verify-pages.mjs'
+      - 'web/scripts/pages-resources.mjs'
   workflow_dispatch:
 
 permissions:

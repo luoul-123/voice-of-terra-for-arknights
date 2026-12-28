@@ -12,5 +12,5 @@ export function musicUrl(name:string,revision=HISTORY){
   return ASSET_ROOT+revision+"/assets/dyn/audio/"+asset.toLowerCase()+".mp3";
 }
 export function setupStaticMedia(){
-  (globalThis as any).__terraPortraitUrl=(name:string)=>portraitUrl(name);
+  (globalThis as typeof globalThis & {__terraPortraitUrl:typeof portraitUrl}).__terraPortraitUrl=portraitUrl;
 }

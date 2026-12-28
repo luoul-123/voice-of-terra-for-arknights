@@ -1,11 +1,21 @@
 import {defineConfig} from "vite";
 import react from "@vitejs/plugin-react";
+import {collectPagesResources} from "./scripts/pages-resources.mjs";
 
+const {stories,missing,unindexed}=collectPagesResources("pages");
 export default defineConfig({
   root: "pages",
   base: "/voice-of-terra-for-arknights/",
+  define: {__PAGES_STORIES__:JSON.stringify(stories)},
   plugins: [
     react(),
+    {
+      name: "pages-story-resources",
+      buildStart() {
+        for(const [name,file] of missing)this.warn(`无法解析立绘 ${name}（${file}）`);
+        if(unindexed.size)this.info(`${unindexed.size} 个立绘名称未收录，沿用 AVG 路径规则`);
+      }
+    },
     {
       name: "mobile-reader-stage",
       enforce: "pre",
