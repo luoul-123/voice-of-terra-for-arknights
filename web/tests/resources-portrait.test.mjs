@@ -60,13 +60,13 @@ test("7-7 Fumizuki uses the root PNG and her original layout, including the two-
   }
 });
 
-test("TL-1 003–007 keeps the soldier's script key and uses the verified alternate pose between Nine's lines",t=>{
+test("TL-1 003–007 keeps the soldier's script key and uses the original pose between Nine's lines",t=>{
   setup(t);
   const slug="level_act55side_01_beg";
   const raw=fs.readFileSync(new URL(`../pages/public/sample/${slug}.txt`,import.meta.url),"utf8");
   const {steps}=parseReaderStory(raw,"activities/act55side/"+slug);
   const key="avg_npc_2432_1#1$1";
-  assert.deepEqual(resolvePortrait(key),{asset:"avg_npc_2432_1$2",folder:"avg_npc_2432_1",indexed:true});
+  assert.deepEqual(resolvePortrait(key),{asset:key,folder:"avg_npc_2432_1",indexed:false});
   assert.deepEqual(portraitFrame(key,"m"),{width:1000,height:1000,x:30,y:210});
   for(const [i,speaker,expected] of [
     [2,"九","avg_npc_1983_1#9$1"],
@@ -80,12 +80,12 @@ test("TL-1 003–007 keeps the soldier's script key and uses the verified altern
     assert.equal(actors.length,1);
     assert.equal(actors[0].key,expected);
     assert.equal(actors[0].url,steps[i].scene.actors[0].url);
-    const asset=expected===key?"avg_npc_2432_1$2":expected;
+    const asset=expected;
     assert.ok(actors[0].url.endsWith(`/characters/${expected.split("#")[0]}/${encodeURIComponent(asset)}.png`));
   }
 });
 
-test("the 2432 pose substitution is limited to the missing key and yields to restored artwork",()=>{
+test("2432 keeps its requested pose and uses restored exact artwork",()=>{
   const key="avg_npc_2432_1#1$1",pose="avg_npc_2432_1$1",alternate="avg_npc_2432_1$2";
   const index={[alternate]:"avg_npc_2432_1"};
   assert.equal(createPortraitLookup({...index,[pose]:"original"})(key).asset,pose);

@@ -15,3 +15,5 @@ web/pages/public/audio/
 .env.*
 *.pem
 *.key
+
+/work/

@@ -39,6 +39,9 @@ const send=(method,params={})=>new Promise((resolve,reject)=>{
 });
 
 async function respond({requestId,request:{url}}){
+ if(/^https:\/\/luoul-123\.github\.io\/vot-(audio|story)-[^/]+\/story\//.test(url)){
+  url=entry+"story/"+new URL(url).pathname.split("/story/")[1];
+ }
  const reply=(body,type,responseCode=200)=>send("Fetch.fulfillRequest",{
   requestId,responseCode,body:body.toString("base64"),
   responseHeaders:[{name:"Content-Type",value:type},{name:"Access-Control-Allow-Origin",value:"*"}]

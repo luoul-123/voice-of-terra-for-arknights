@@ -24,7 +24,7 @@ def main():
     parser.add_argument('--section', help='Render one story section, skipping completed MP3 files')
     parser.add_argument('--group', default='act55side', help='Story group id in the catalog')
     parser.add_argument('--lines-file', type=Path, help='Exported dialogue list for this story')
-    parser.add_argument('--shard-root', type=Path, default=ROOT / 'work/vot-audio-20261101', help='Local checkout of the audio Pages repository')
+    parser.add_argument('--shard-root', type=Path, default=ROOT.parent / 'work/vot-audio-20261101', help='Local checkout of the audio Pages repository')
     args = parser.parse_args()
     if not re.fullmatch(r'[a-z0-9_]+', args.group):
         raise ValueError('Invalid story group id: ' + args.group)
@@ -32,8 +32,10 @@ def main():
     group = next((item for item in catalog if item['id'] == args.group), None)
     if group is None:
         raise ValueError('Unknown story group: ' + args.group)
+    if group.get('category') not in ('main','side'):
+        raise ValueError('Audio production is limited to main story and SideStory groups')
     chapter_ids = {chapter['id'] for chapter in group['chapters']}
-    lines_file = args.lines_file or ROOT / 'work' / ('pages-lines.json' if args.group == 'act55side' else f'pages-lines-{args.group}.json')
+    lines_file = args.lines_file or ROOT.parent / 'work' / ('pages-lines.json' if args.group == 'act55side' else f'pages-lines-{args.group}.json')
     lines = json.loads(lines_file.read_text('utf-8'))
     if args.section:
         selected = [chapter_id for chapter_id in chapter_ids if chapter_id.split('/')[-1] == args.section]

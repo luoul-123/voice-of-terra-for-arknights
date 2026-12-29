@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 
 WEB = Path(__file__).resolve().parents[1]
-WORK = (WEB / 'work').resolve()
+WORK = (WEB.parent / 'work').resolve()
 CATALOG = json.loads((WEB / 'pages/catalog.json').read_text('utf-8'))
 SHARDS = {
     'main_0': 'vot-audio-20190430',

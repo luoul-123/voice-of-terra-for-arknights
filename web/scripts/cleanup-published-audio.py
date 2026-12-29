@@ -11,7 +11,7 @@ from pathlib import Path
 
 
 WEB = Path(__file__).resolve().parents[1]
-WORK = (WEB / "work").resolve()
+WORK = (WEB.parent / "work").resolve()
 
 
 def retry_readonly(remove, path, _error):
@@ -30,7 +30,7 @@ def main(group_id: str, shard_name: str) -> None:
     shard = (WORK / shard_name).resolve()
     lines_file = (WORK / f"pages-lines-{group_id}.json").resolve()
     if shard.parent != WORK or lines_file.parent != WORK:
-        raise ValueError("Cleanup targets must stay directly inside web/work")
+        raise ValueError("Cleanup targets must stay directly inside the project-level work directory")
 
     catalog = json.loads((WEB / "pages/catalog.json").read_text("utf-8"))
     group = next(item for item in catalog if item["id"] == group_id)

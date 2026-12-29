@@ -1,5 +1,5 @@
 ﻿$ErrorActionPreference = 'Stop'
-$workRoot = Join-Path $PSScriptRoot 'work'
+$workRoot = Join-Path (Split-Path -Parent $PSScriptRoot) 'work'
 foreach ($name in @('website', 'backend')) {
     $recordPath = Join-Path $workRoot ($name + '.process.json')
     if (-not (Test-Path -LiteralPath $recordPath)) { continue }

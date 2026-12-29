@@ -16,7 +16,7 @@
 
 音频预取和播放按包含版本号的完整地址共用请求。播放器记录最近 24 个失败地址，下次获取同一地址时绕过浏览器缓存，成功后移除标记。普通自动播放遇到配音错误时会关闭，单击「自动」可重试。随身听仍可用「重试」按钮，按钮获得键盘焦点后可用空格或 Enter 激活。
 
-TL-1 第 004–006 句的战士立绘缺少原表情和姿势文件。`lib/portrait.mjs` 只为 `avg_npc_2432_1#1$1` 指定同角色的 `$2` 替代姿势。索引补齐原始资源后，读取时优先使用原图。
+TL-1 战士的原 `$1` 姿势已从 PRTS 图片索引找到，已取消此前使用 `$2` 姿势的替代映射。`backend/media-index/resource-sources.json` 记录精确原图及封面的下载来源。
 
 ## 本地开发
 
@@ -36,6 +36,14 @@ npm run build:pages
 
 主站由 `.github/workflows/pages.yml` 在推送 `main` 后构建。音频分站从其仓库 `main` 分支发布静态文件。发布顺序是：**先推送音频分站并确认 MP3 可访问，再更新主站音频清单**，避免网页指向尚未上线的声音。
 
-逐节发布脚本是 `scripts/publish-audio-sections.py`。它读取 `work/pages-lines-故事组ID.json`，从 `work/分站名/` 的独立 Git 检出中续传。`scripts/generate-pages-audio.py` 跳过已经生成的 MP3，并在完成一节后清理临时 WAV 缓存。首次在新电脑维护时，要先恢复凯尔希模型、准备 GPT-SoVITS 环境、检出音频仓库；用 `python scripts/fetch-pages-story.py main_8` 等命令缓存剧情文本，再用 `node scripts/export-pages-lines.mjs main_8` 导出台词清单。主线 0～8 章的分站配置由 `node scripts/configure-main-audio.mjs` 生成。读者无需这些文件。
+逐节发布脚本是 `scripts/publish-audio-sections.py`。本地工作目录 `work/` 与 `web/` 并列，不提交到 Git。脚本读取 `../work/pages-lines-故事组ID.json`，从 `../work/分站名/` 的独立 Git 检出中续传。`scripts/generate-pages-audio.py` 跳过已经生成的 MP3，并在完成一节后清理临时 WAV 缓存。首次在新电脑维护时，要先恢复凯尔希模型、准备 GPT-SoVITS 环境、检出音频仓库；用 `python scripts/fetch-pages-story.py main_8` 等命令缓存剧情文本，再用 `node scripts/export-pages-lines.mjs main_8` 导出台词清单。主线 0～8 章的分站配置由 `node scripts/configure-main-audio.mjs` 生成。读者无需这些文件。
 
 模型、生成缓存、令牌和工作目录均不提交到主仓库。素材来源与许可见 [项目 README](../README.md#来源与许可)。
+
+## 剧情资源分站
+
+主线与 SideStory 的分站统一使用 `vot-audio-首次实装日期` 命名。主线 0～4 章共用 `vot-audio-20190430`，其余各部单独存放。分站同时托管剧情文本、背景、CG、立绘和已发布配音。故事集与干员密录保持视觉小说阅读，不纳入配音发布范围。BGM 与过场视频继续使用原外部地址。
+
+`pages/resource-shards.json` 只登记已验证的分站。已迁移剧情读取分站文本并校验版本，图片通过同一分站加载，失败时不转向上游图片或文本站。原素材 URL 在索引中仅用作查找键。未完成迁移的剧情保留原读取方式，避免不完整资源影响阅读。
+
+运行 `node scripts/collect-shard-resources.mjs` 生成资源清单，再运行 `python scripts/migrate-shard-resources.py all 3` 上传。缓存、下载记录和分站检出均位于仓库根目录的 `work/`。上传脚本检查体积、线上文本及图片摘要，通过后写入验证记录；运行 `python scripts/register-shard-resources.py` 更新主站映射，再测试并发布主站。缺失图片会阻止该部迁移。没有剧情回顾封面的三部剧情使用对应官方活动宣传图作为目录封面，同样存入分站。容量不足时采用无损 WebP 并逐像素校验。默认表情和姿势遵循原阅读器的索引 1 规则，不拿其他表情代替缺图。

@@ -17,13 +17,13 @@ async function matchesVersion(raw,version){
   return btoa(String.fromCharCode(...new Uint8Array(hash)))===version;
 }
 
-export async function loadPageStory(id,stories,baseUrl,request=fetch){
+export async function loadPageStory(id,stories,baseUrl,request=fetch,externalFallback=true){
   if(typeof id!=="string"||id.length>180||!/^[a-zA-Z0-9_-]+(?:\/[a-zA-Z0-9_-]+)*$/.test(id))throw Error("无效章节");
   const local=Object.hasOwn(stories,id)?stories[id]:null;
   // Without Web Crypto (HTTP previews), trust only the bundled copy.
   const verify=local&&globalThis.crypto?.subtle;
   const urls=local?[baseUrl+local[0]]:[];
-  if(!local||verify)urls.push(...SOURCES.map(base=>base+id+".txt"));
+  if(externalFallback&&(!local||verify))urls.push(...SOURCES.map(base=>base+id+".txt"));
   let mismatch=false;
   for(const url of urls){
     try{

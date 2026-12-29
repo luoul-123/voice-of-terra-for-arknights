@@ -55,7 +55,7 @@ def main(group_id, repo):
     label = '主线第0～4章' if repo == 'vot-audio-20190430' else (
         f'主线第{group_id.split("_")[-1]}章《{group["title"]}》' if group_id.startswith('main_')
         else f'SideStory《{group["title"]}》')
-    checkout = WEB / 'work' / repo
+    checkout = WEB.parent / 'work' / repo
     token = credential()
     status, _ = request('GET', f'/repos/{OWNER}/{repo}', token)
     if checkout.exists():

@@ -34,6 +34,7 @@ function readSettings():ReaderSettings{
 type ListenMode="off"|"playing"|"paused";
 type DocumentPictureInPictureApi={requestWindow:(options:{width:number;height:number;preferInitialWindowPlacement?:boolean;disallowReturnToOpener?:boolean})=>Promise<Window>};
 const FIRST:Chapter={id:"activities/act55side/level_act55side_st01",title:"复生的奇迹",code:"TL-ST-1",tag:"幕间"};
+import {shardScene,shardImage} from "./shard-resources.mjs";
 const BG=MEDIA_ROOT+"backgrounds/bg_cher_1.png";
 
 function ChapterDial({chapter,title}:{chapter:Chapter;title:string}){
@@ -338,7 +339,7 @@ export default function Theater({mobile=false}:{mobile?:boolean}={}){
  const goBack=useCallback(()=>{
   if(previousChapter)void loadChapter(previousChapter,undefined,true);
  },[previousChapter,loadChapter]);
- const scene=useMemo(()=>step?resolveScene(steps,index,decisions):null,[step,steps,index,decisions]);
+ const scene=useMemo(()=>step?shardScene(resolveScene(steps,index,decisions),chapter.id):null,[step,steps,index,decisions,chapter.id]);
  const [music,setMusic]=useState<ReturnType<typeof resolveScene>["music"]>(null);
  if(scene?.music&&scene.music.event!==music?.event)setMusic(scene.music);
  else if(scene?.musicStopped&&music)setMusic(null);
@@ -428,7 +429,7 @@ export default function Theater({mobile=false}:{mobile?:boolean}={}){
  return <main className="theater" data-theme="dark">
   <StoryMusic music={music} volume={musicVolume*(scene?.musicVolume??1)} active={(started||loading)&&!cutscene&&!paused}/>
   <div className="scene" onClick={advance} aria-hidden="true">
-   <img key={scene?.background||"blank"} className="background" style={{opacity:started&&!scene?.background?0:undefined}} src={scene?.background||BG} alt="" onError={e=>{e.currentTarget.style.opacity="0";}}/>
+   <img key={scene?.background||"blank"} className="background" style={{opacity:started&&!scene?.background?0:undefined}} src={scene?.background||shardImage(BG,chapter.id)||undefined} alt="" onError={e=>{e.currentTarget.style.opacity="0";}}/>
    <div className="scene-shade"/>
    {!scene?.cg&&<div className="actors">{scene?.actors?.map((actor,i)=><Actor key={actor.key+i} actor={actor} focus={scene.focus<0||scene.focus===i} total={scene.actors.length}/>)}</div>}
    {scene?.cg&&<img key={scene.cg} className="cg" src={scene.cg} alt="剧情 CG" onError={e=>{e.currentTarget.style.opacity="0";}}/>}

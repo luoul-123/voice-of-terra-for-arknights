@@ -133,9 +133,9 @@ def main(group_id, shard_name, once):
             sites['prefixes'].get(f'activities/{group_id}/')) != page for chapter in chapters):
         raise RuntimeError('Audio site mapping does not match this story and shard')
     lines_name = 'pages-lines.json' if group_id == 'act55side' else f'pages-lines-{group_id}.json'
-    lines_file = WEB / 'work' / lines_name
+    lines_file = WEB.parent / 'work' / lines_name
     lines = json.loads(lines_file.read_text('utf-8'))
-    shard = WEB / 'work' / shard_name
+    shard = WEB.parent / 'work' / shard_name
     if not (shard / '.git').is_dir():
         raise RuntimeError('Audio shard checkout missing: ' + str(shard))
 

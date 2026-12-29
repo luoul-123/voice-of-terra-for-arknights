@@ -4,7 +4,7 @@ $webRoot = $PSScriptRoot
 $projectRoot = Split-Path -Parent $webRoot
 $pythonPath = Join-Path $projectRoot '.venv\Scripts\python.exe'
 $nodePath = (Get-Command node -ErrorAction Stop).Source
-$workRoot = Join-Path $webRoot 'work'
+$workRoot = Join-Path $projectRoot 'work'
 New-Item -ItemType Directory -Path $workRoot -Force | Out-Null
 if (-not (Test-Path -LiteralPath $pythonPath)) { throw '找不到项目 Python，请先安装项目依赖。' }
 if (-not (Test-Path -LiteralPath (Join-Path $webRoot 'node_modules'))) { throw '请先在 web 目录运行 npm ci。' }
@@ -35,6 +35,6 @@ for ($i=0; $i -lt 45; $i++) {
     try { $response = Invoke-WebRequest -Uri 'http://127.0.0.1:5173/api/voice/status' -UseBasicParsing -TimeoutSec 2; if ($response.StatusCode -eq 200) { $ready=$true; break } } catch {}
     Start-Sleep -Seconds 1
 }
-if (-not $ready) { throw '网页启动超时，请查看 web/work 中的日志。' }
+if (-not $ready) { throw '网页启动超时，请查看 项目根目录下 work 中的日志。' }
 Write-Host '泰拉之声网页版已启动：http://127.0.0.1:5173/'
 if (-not $NoBrowser) { Start-Process 'http://127.0.0.1:5173/signin-with-chatgpt?return_to=/' }

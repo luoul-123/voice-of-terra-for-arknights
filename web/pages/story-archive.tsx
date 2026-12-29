@@ -5,6 +5,7 @@ import {CATEGORIES,releaseDate} from "../lib/story.mjs";
 import {isVoicedChapter} from "./audio";
 import type {CATALOG} from "./story-api";
 import {STORY_CHRONOLOGY} from "./story-chronology";
+import {shardImage} from "./shard-resources.mjs";
 import CgViewer from "./cg-viewer";
 import cgIndex from "./cg-index.json";
 const illustrations:Record<string,string[]>=cgIndex;
@@ -82,13 +83,13 @@ export default function StoryArchive({mobile=false,gallery=false,groups,currentI
      <button type="button" className="touch-filter-button filter-done" onClick={()=>setFiltersOpen(false)}>完成</button>
     </div></>:<>{timeline}{search}{filters}</>}
    </>}
-   {gallery&&active?<CgViewer key={active.id} title={active.title} images={illustrations[active.id]??[]}/>:<div className="archive-content" ref={listRef}>
+   {gallery&&active?<CgViewer groupId={active.id} key={active.id} title={active.title} images={illustrations[active.id]??[]}/>:<div className="archive-content" ref={listRef}>
     {active?active.chapters.map(c=><button className={"chapter-row "+(c.id===currentId?"selected":"")} key={c.id} aria-current={c.id===currentId?"true":undefined} onClick={()=>onSelect(c)}><span>{c.code||"ST"}</span><div><b>{c.title}</b><small>{c.tag}{partialVoice&&isVoicedChapter(c.id)&&" · 有声"}</small></div><ChevronRight size={16}/></button>):buckets.map((bucket,i)=><section className="archive-bucket" key={bucket.label+i}>
      {bucket.label&&<h3 className="timeline-date">{bucket.label}</h3>}
      <div className={["all","personal","collection"].includes(category)?"archive-grid timeline-grid":"archive-grid"}>{bucket.items.map(g=>{
       const card=["main","side"].includes(category),current=targetId?g.id===targetId:g.chapters.some(c=>c.id===currentId);
       return <button key={g.id} className={card?"archive-card":"archive-group-row"} data-current={current?"true":undefined} value={g.id} onClick={open}>
-       {card&&<div className={`archive-cover archive-cover-${g.category}`}><img src={coverFor(g)} alt="" loading="lazy" onError={e=>{e.currentTarget.style.display="none";e.currentTarget.parentElement?.classList.add("cover-unavailable");}}/><b className="archive-cover-fallback">{g.title}</b></div>}
+       {card&&<div className={`archive-cover archive-cover-${g.category}`}><img src={shardImage(coverFor(g),g.id)||undefined} alt="" loading="lazy" onError={e=>{e.currentTarget.style.display="none";e.currentTarget.parentElement?.classList.add("cover-unavailable");}}/><b className="archive-cover-fallback">{g.title}</b></div>}
        <div className="archive-card-meta"><b>{g.title}</b><small>{g.category==="personal"?g.operator||"干员密录":g.date||"日期待补"}</small>{badge(g)}</div>{!card&&<ChevronRight size={16}/>}
       </button>;
      })}</div>

@@ -28,7 +28,8 @@ async function reader(t){
  const document={...events,nodeType:9,defaultView:window,activeElement:null};
  window.document=document;
  const media={plays:0,async play(){this.plays++;},pause(){}};
- const globals={window,document,localStorage,Audio:class{constructor(){return media;}},IS_REACT_ACT_ENVIRONMENT:true};
+ // Keep native crypto scheduling outside this fake-timer playback test.
+ const globals={window,document,localStorage,crypto:undefined,Audio:class{constructor(){return media;}},IS_REACT_ACT_ENVIRONMENT:true};
  const previous=Object.getOwnPropertyDescriptors(globalThis);
  for(const [key,value] of Object.entries(globals))Object.defineProperty(globalThis,key,{configurable:true,value});
  t.mock.method(globalThis,"fetch",async(url,options)=>{

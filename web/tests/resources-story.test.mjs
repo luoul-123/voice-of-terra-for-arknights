@@ -7,6 +7,7 @@ import audio from "../pages/audio-manifest.json" with {type:"json"};
 import catalog from "../pages/catalog.json" with {type:"json"};
 import {collectPagesResources} from "../scripts/pages-resources.mjs";
 import {loadPageStory} from "../pages/story-resources.mjs";
+import {shardStories} from "../pages/shard-resources.mjs";
 
 const pages=path.resolve(import.meta.dirname,"../pages");
 const root=path.join(pages,"public");
@@ -24,7 +25,8 @@ test("the public story API can expose the catalog outside Vite and uses the inje
   const request=t.mock.method(globalThis,"fetch",()=>new Response(stormText));
   const {loadStory}=await tsImport("../pages/story-api.ts",import.meta.url);
   assert.equal((await loadStory(storm)).id,storm);
-  assert.deepEqual(request.mock.calls.map(call=>call.arguments[0]),["/"+stormPath]);
+  const shard=shardStories(storm,stories);
+  assert.deepEqual(request.mock.calls.map(call=>call.arguments[0]),[shard?shard[storm][0]:"/"+stormPath]);
 });
 
 test("9-1 opens directly under the Pages base with both external sources blocked",async()=>{

@@ -37,7 +37,8 @@ async function reader(t,offline=false){
  const window={...events,location:new URL("http://offline.invalid/"),history:{replaceState(){}},HTMLIFrameElement:class{}};
  const document={...events,nodeType:9,defaultView:window,activeElement:null};
  window.document=document;
- const globals={window,document,localStorage:storage,IS_REACT_ACT_ENVIRONMENT:true};
+ // Synthetic story fixtures run as HTTP previews; integrity has separate tests.
+ const globals={window,document,localStorage:storage,crypto:undefined,IS_REACT_ACT_ENVIRONMENT:true};
  const previous=Object.getOwnPropertyDescriptors(globalThis);
  for(const [key,value] of Object.entries(globals))Object.defineProperty(globalThis,key,{configurable:true,value});
  t.mock.method(globalThis,"fetch",async()=>({ok:!offline,text:async()=>"one\ntwo\nthree"}));

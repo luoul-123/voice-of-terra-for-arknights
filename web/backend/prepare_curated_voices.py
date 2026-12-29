@@ -13,7 +13,7 @@ NAMES = ['凯尔希']
 
 def prepare():
     people = json.loads(SOURCES.read_text('utf-8'))
-    folder = WEB / 'work' / 'curated-network'
+    folder = WEB.parent / 'work' / 'curated-network'
     folder.mkdir(parents=True, exist_ok=True)
     for person in people:
         for clip in person['clips']:

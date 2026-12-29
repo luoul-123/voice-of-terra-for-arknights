@@ -13,9 +13,6 @@ const aliases=new Map([
   ...[1,2,3,4,5].map(n=>[`avg_474_gladiia_1#${n}`,`avg_474_gladiia_1_${n}`]),
   // This outfit only has pose $1 in the index.
   ["avgnew_147_shining_1#1$2","avgnew_147_shining_1#1$1"],
-  // act55side_st03 and 09_beg identify both poses as 塔拉斯. TL-1's #1$1
-  // and $1 returned 404. The verified $2 PNG substitutes a different pose.
-  ["avg_npc_2432_1#1$1","avg_npc_2432_1$2"],
 ]);
 const slotCenter = {l:440, m:640, r:840};
 
@@ -39,6 +36,11 @@ export function createPortraitLookup(index){
   return name=>{
     if(typeof name!=="string"||!/^[a-zA-Z0-9_#$-]+$/.test(name))return null;
     if(Object.hasOwn(index,name))return {asset:name,folder:index[name],indexed:true};
+    // A script can omit its default face number. Never substitute a different
+    // expression when the script explicitly supplies one.
+    if(!name.includes("#")&&!name.includes("$")&&Object.hasOwn(index,name+"#1")){
+      const asset=name+"#1";return {asset,folder:index[asset],indexed:true};
+    }
     const base=name.split(/[#$]/)[0];
     // Prefer the requested expression, then its pose, then the base artwork.
     for(const key of [name,name.replace(/#[^$]*/,""),base]){

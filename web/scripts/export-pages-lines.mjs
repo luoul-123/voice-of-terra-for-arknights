@@ -21,7 +21,7 @@ for(const chapter of group.chapters){
   }
 }
 const output=groupId==='act55side'?'pages-lines.json':`pages-lines-${groupId}.json`;
-const target=path.resolve(import.meta.dirname,'../work',output);
+const target=path.resolve(import.meta.dirname,'../../work',output);
 fs.mkdirSync(path.dirname(target),{recursive:true});
 fs.writeFileSync(target,JSON.stringify(lines));
 console.log(`${lines.length} 句，${new Set(lines.map(line=>line.text)).size} 种文本，输出 ${target}`);

@@ -14,5 +14,5 @@ start=time.monotonic()
 raw=call("admin/preview",{"id":trained["id"],"mode":"trained","text":"博士，网页剧场已经准备好了。我们继续前进吧。"})
 with wave.open(io.BytesIO(raw)) as audio:
  result={"character":trained["speaker"],"duration":round(audio.getnframes()/audio.getframerate(),2),"sample_rate":audio.getframerate(),"seconds":round(time.monotonic()-start,2),"bytes":len(raw)}
-out=base.parent/"work"/"verified-character.wav";out.write_bytes(raw)
+out=base.parents[1]/"work"/"verified-character.wav";out.parent.mkdir(exist_ok=True);out.write_bytes(raw)
 print(json.dumps(result,ensure_ascii=False))
